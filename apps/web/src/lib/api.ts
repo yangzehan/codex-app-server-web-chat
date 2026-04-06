@@ -102,4 +102,24 @@ export async function respondToServerRequest(
   }
 }
 
+export async function fetchSkills(params?: {
+  cwds?: string[];
+  forceReload?: boolean;
+}): Promise<unknown> {
+  const query = new URLSearchParams();
+  if (params?.cwds) {
+    query.set("cwds", params.cwds.join(","));
+  }
+  if (params?.forceReload) {
+    query.set("forceReload", "true");
+  }
+
+  const url = `/api/skills${query.toString() ? "?" + query.toString() : ""}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch skills: ${response.statusText}`);
+  }
+  return response.json();
+}
+
 export { subscribeThreadStream, type ThreadStreamSubscription };
