@@ -146,6 +146,10 @@ export class CodexSessionAdapter {
     return this.initialize();
   }
 
+  async listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown> {
+    return this.client.request("skills/list", params ?? {});
+  }
+
   async respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void> {
     const request = this.pendingRequestRegistry?.get(requestId);
     if (!request) {

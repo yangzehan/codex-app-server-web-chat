@@ -1,5 +1,6 @@
 import {
   applyLiveUiEvent,
+  type SkillCwdEntry,
   type ThreadRuntimeState,
   type ThreadViewModel,
   type UiEvent,
@@ -36,6 +37,10 @@ type SessionState = {
   isLoadingThreads: boolean;
   isLoadingThread: boolean;
   isSubmitting: boolean;
+  skills: SkillCwdEntry[];
+  skillsLoading: boolean;
+  skillsError: string | null;
+  fetchSkills(): Promise<void>;
   hydrateThreadIndex(threadIndex: ThreadSummary[]): void;
   upsertThreadSummary(thread: ThreadSummary): void;
   setActiveThreadId(threadId: string | null): void;
@@ -60,6 +65,23 @@ export const createSessionStore = () =>
     isLoadingThreads: false,
     isLoadingThread: false,
     isSubmitting: false,
+    skills: [],
+    skillsLoading: false,
+    skillsError: null,
+    async fetchSkills() {
+      set({ skillsLoading: true, skillsError: null });
+      try {
+        const { fetchSkills: apiFetchSkills } = await import("../lib/api");
+        const response = await apiFetchSkills();
+        const data = (response as { data?: SkillCwdEntry[] }).data ?? [];
+        set({ skills: data, skillsLoading: false });
+      } catch (error) {
+        set({
+          skillsError: error instanceof Error ? error.message : "Failed to fetch skills",
+          skillsLoading: false,
+        });
+      }
+    },
     hydrateThreadIndex(threadIndex) {
       set({ threadIndex });
     },
