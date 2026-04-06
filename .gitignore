@@ -5,6 +5,7 @@ coverage/
 .env.local
 .superpowers/
 .idea/
+.worktrees/
 *.log
 .DS_Store
 playwright-report/
