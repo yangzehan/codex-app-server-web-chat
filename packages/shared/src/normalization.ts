@@ -1,0 +1,301 @@
+import type { Thread, ThreadItem } from "./protocol";
+import type { UiEvent } from "./ui-events";
+import type {
+  ActivityCardModel,
+  PendingServerRequest,
+  ThreadRuntimeState,
+  ThreadViewModel,
+  TurnBlockModel,
+} from "./view-model";
+
+function createDefaultRuntime(): ThreadRuntimeState {
+  return {
+    connection: "idle",
+    turnState: "idle",
+    pendingRequests: [],
+    lastError: null,
+    lastEventAt: null,
+  };
+}
+
+function createDefaultTurnBlock(nextTurn: Pick<TurnBlockModel, "turnId" | "status" | "userText">): TurnBlockModel {
+  return {
+    turnId: nextTurn.turnId,
+    status: nextTurn.status,
+    userText: nextTurn.userText,
+    assistantText: "",
+    activityCards: [],
+    pendingRequestIds: [],
+    lastError: null,
+  };
+}
+
+function ensureThreadViewModel(thread: ThreadViewModel): ThreadViewModel {
+  return {
+    ...thread,
+    timeline: thread.timeline.map((turn) => ({
+      ...turn,
+      pendingRequestIds: turn.pendingRequestIds ?? [],
+      lastError: turn.lastError ?? null,
+    })),
+    runtime: thread.runtime ?? createDefaultRuntime(),
+    draftInput: thread.draftInput ?? null,
+    retryableInput: thread.retryableInput ?? null,
+  };
+}
+
+function userInputToText(item: ThreadItem): string {
+  if (item.type !== "userMessage") {
+    return "";
+  }
+
+  return item.content
+    .map((part) => (part.type === "text" ? part.text : ""))
+    .filter(Boolean)
+    .join("\n");
+}
+
+export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardModel | null {
+  switch (item.type) {
+    case "userMessage":
+    case "agentMessage":
+      return null;
+    case "plan":
+      return {
+        id: item.id,
+        kind: "plan",
+        text: item.text,
+      };
+    case "reasoning":
+      return {
+        id: item.id,
+        kind: "reasoning",
+        summary: item.summary,
+        content: item.content,
+      };
+    case "commandExecution":
+      return {
+        id: item.id,
+        kind: "commandExecution",
+        command: item.command,
+        cwd: item.cwd,
+        status: item.status,
+        output: item.aggregatedOutput ?? "",
+        exitCode: item.exitCode,
+        durationMs: item.durationMs,
+      };
+    case "fileChange":
+      return {
+        id: item.id,
+        kind: "fileChange",
+        status: item.status,
+        changes: item.changes,
+      };
+    default:
+      return {
+        id: item.id,
+        kind: "fallback",
+        itemType: item.type,
+      };
+  }
+}
+
+function turnErrorToActivityCard(turn: Thread["turns"][number]): ActivityCardModel | null {
+  if (turn.status !== "failed" || turn.error === null) {
+    return null;
+  }
+
+  return {
+    id: `${turn.id}:error`,
+    kind: "error",
+    message: turn.error.message,
+    details: turn.error.additionalDetails,
+  };
+}
+
+function projectTurn(turn: Thread["turns"][number]): TurnBlockModel {
+  const userText = turn.items
+    .map((item) => userInputToText(item))
+    .filter(Boolean)
+    .join("\n");
+  const assistantText = turn.items
+    .filter((item): item is Extract<ThreadItem, { type: "agentMessage" }> => item.type === "agentMessage")
+    .map((item) => item.text)
+    .join("\n");
+  const activityCards = turn.items
+    .map((item) => projectThreadItemToActivityCard(item))
+    .filter((card): card is ActivityCardModel => card !== null);
+  const errorCard = turnErrorToActivityCard(turn);
+
+  if (errorCard !== null) {
+    activityCards.push(errorCard);
+  }
+
+  return {
+    turnId: turn.id,
+    status: turn.status,
+    userText,
+    assistantText,
+    activityCards,
+    pendingRequestIds: [],
+    lastError: turn.error?.message ?? null,
+  };
+}
+
+export function projectThreadHistory(thread: Pick<Thread, "id" | "turns">): ThreadViewModel {
+  return {
+    threadId: thread.id,
+    timeline: thread.turns.map((turn) => projectTurn(turn)),
+    runtime: createDefaultRuntime(),
+    draftInput: null,
+    retryableInput: null,
+  };
+}
+
+function upsertActivityCard(cards: ActivityCardModel[], card: ActivityCardModel): ActivityCardModel[] {
+  const nextCards = [...cards];
+  const existingIndex = nextCards.findIndex((existingCard) => existingCard.id === card.id);
+
+  if (existingIndex === -1) {
+    nextCards.push(card);
+    return nextCards;
+  }
+
+  nextCards[existingIndex] = card;
+  return nextCards;
+}
+
+function upsertTurnBlock(
+  timeline: TurnBlockModel[],
+  nextTurn: Pick<TurnBlockModel, "turnId" | "status" | "userText">,
+): TurnBlockModel[] {
+  const existingIndex = timeline.findIndex((turn) => turn.turnId === nextTurn.turnId);
+
+  if (existingIndex === -1) {
+    return [
+      ...timeline,
+      createDefaultTurnBlock(nextTurn),
+    ];
+  }
+
+  return timeline.map((turn, index) =>
+    index === existingIndex
+      ? {
+          ...turn,
+          status: nextTurn.status,
+          userText: turn.userText || nextTurn.userText,
+        }
+      : turn,
+  );
+}
+
+export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): ThreadViewModel {
+  const currentThread = ensureThreadViewModel(thread);
+
+  if (event.threadId !== currentThread.threadId) {
+    return thread;
+  }
+
+  switch (event.type) {
+    case "thread_hydrated":
+      return ensureThreadViewModel(event.thread);
+    case "turn_block_started":
+      return {
+        ...currentThread,
+        timeline: upsertTurnBlock(currentThread.timeline, {
+          turnId: event.turnId,
+          status: "inProgress",
+          userText: event.userText,
+        }),
+        retryableInput: event.userText,
+        runtime: {
+          ...currentThread.runtime,
+          connection: "connected",
+          turnState: "running",
+          lastError: null,
+        },
+      };
+    case "assistant_text_delta":
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn) =>
+          turn.turnId === event.turnId ? { ...turn, assistantText: `${turn.assistantText}${event.delta}` } : turn,
+        ),
+      };
+    case "activity_card_upserted":
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn) =>
+          turn.turnId === event.turnId
+            ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, event.card) }
+            : turn,
+        ),
+      };
+    case "turn_completed":
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn) =>
+          turn.turnId === event.turnId
+            ? {
+                ...turn,
+                status: event.status,
+                lastError: event.status === "failed" ? turn.lastError ?? "Turn failed" : turn.lastError,
+              }
+            : turn,
+        ),
+        runtime: {
+          ...currentThread.runtime,
+          turnState: event.status === "failed" ? "failed" : "idle",
+        },
+      };
+    case "server_request_pending":
+      return {
+        ...currentThread,
+        runtime: {
+          ...currentThread.runtime,
+          connection: "connected",
+          turnState: "waitingApproval",
+          pendingRequests: [...currentThread.runtime.pendingRequests, event.request],
+        },
+        timeline: currentThread.timeline.map((turn) =>
+          turn.turnId === event.request.turnId
+            ? {
+                ...turn,
+                pendingRequestIds: [...turn.pendingRequestIds, event.request.requestId],
+              }
+            : turn,
+        ),
+      };
+    case "server_request_resolved": {
+      const pendingRequests = currentThread.runtime.pendingRequests.filter(
+        (request) => request.requestId !== event.requestId,
+      );
+      return {
+        ...currentThread,
+        runtime: {
+          ...currentThread.runtime,
+          turnState: pendingRequests.length > 0 ? "waitingApproval" : "running",
+          pendingRequests,
+        },
+        timeline: currentThread.timeline.map((turn) => ({
+          ...turn,
+          pendingRequestIds: turn.pendingRequestIds.filter((requestId) => requestId !== event.requestId),
+        })),
+      };
+    }
+    case "activity_card_completed":
+      return currentThread;
+    case "thread_stream_error":
+      return {
+        ...currentThread,
+        runtime: {
+          ...currentThread.runtime,
+          connection: "disconnected",
+          lastError: {
+            source: "stream",
+            message: event.message,
+          },
+        },
+      };
+  }
+}

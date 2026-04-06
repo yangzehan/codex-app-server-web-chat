@@ -1,0 +1,228 @@
+import { PendingRequestRegistry } from "./pending-request-registry";
+
+type InitializeResponse = {
+  userAgent: string;
+  codexHome: string;
+  platformFamily: string;
+  platformOs: string;
+};
+
+type InitializeBootstrap = {
+  initialize: InitializeResponse;
+  defaultModel: string | null;
+  capabilities: {
+    transport: "stdio";
+    approvalsMode: "auto-decline";
+    streamProtocol: "sse";
+  };
+};
+
+type JsonRpcLike = {
+  request<T>(method: string, params?: unknown): Promise<T>;
+  notify(method: string, params?: unknown): void;
+  onServerRequest(listener: (message: unknown) => void): (() => void) | void;
+  respond(id: string | number, result: unknown): void;
+};
+
+type ServerRequestMessage = {
+  id: string | number;
+  method: string;
+  params?: Record<string, unknown>;
+};
+
+type AdapterOptions = {
+  defaultModel?: string | null;
+  pendingRequestRegistry?: PendingRequestRegistry;
+  onUiEvent?: (event: { type: string; threadId: string; [key: string]: unknown }) => void;
+};
+
+const DEFAULT_CLIENT_INFO = {
+  name: "codex-app-server-webchat",
+  version: "0.0.0",
+};
+
+const DEFAULT_INITIALIZE_CAPABILITIES = {
+  experimentalApi: true,
+};
+
+const DEFAULT_CAPABILITIES = {
+  transport: "stdio" as const,
+  approvalsMode: "auto-decline" as const,
+  streamProtocol: "sse" as const,
+};
+
+export class CodexSessionAdapter {
+  private readonly activeThreads = new Set<string>();
+  private readonly defaultModel: string | null;
+  private readonly pendingRequestRegistry?: PendingRequestRegistry;
+  private readonly onUiEvent?: AdapterOptions["onUiEvent"];
+  private initializePromise: Promise<InitializeBootstrap> | null = null;
+
+  constructor(
+    private readonly client: JsonRpcLike,
+    options: AdapterOptions = {},
+  ) {
+    this.defaultModel = options.defaultModel ?? null;
+    this.pendingRequestRegistry = options.pendingRequestRegistry;
+    this.onUiEvent = options.onUiEvent;
+    this.client.onServerRequest((message) => {
+      this.handleServerRequest(message);
+    });
+  }
+
+  async initialize(): Promise<InitializeBootstrap> {
+    if (this.initializePromise) {
+      return this.initializePromise;
+    }
+
+    this.initializePromise = this.client
+      .request<InitializeResponse>("initialize", {
+        clientInfo: DEFAULT_CLIENT_INFO,
+        capabilities: DEFAULT_INITIALIZE_CAPABILITIES,
+      })
+      .then((initialize) => {
+        this.client.notify("initialized");
+        return {
+          initialize,
+          defaultModel: this.defaultModel,
+          capabilities: DEFAULT_CAPABILITIES,
+        };
+      });
+
+    return this.initializePromise;
+  }
+
+  async listThreads(): Promise<unknown> {
+    return this.client.request("thread/list", {});
+  }
+
+  async readThread(threadId: string): Promise<any> {
+    return this.client.request("thread/read", {
+      threadId,
+      includeTurns: true,
+    });
+  }
+
+  async startThread(): Promise<any> {
+    const response = await this.client.request<{ thread: { id: string } }>("thread/start", {
+      experimentalRawEvents: false,
+      persistExtendedHistory: true,
+    });
+    this.activeThreads.add(response.thread.id);
+    return response;
+  }
+
+  async ensureResumed(threadId: string): Promise<void> {
+    if (this.activeThreads.has(threadId)) {
+      return;
+    }
+
+    await this.client.request("thread/resume", {
+      threadId,
+      persistExtendedHistory: true,
+    });
+    this.activeThreads.add(threadId);
+  }
+
+  async startTurn(threadId: string, inputText: string): Promise<any> {
+    await this.ensureResumed(threadId);
+
+    return this.client.request("turn/start", {
+      threadId,
+      input: [{ type: "text", text: inputText }],
+    });
+  }
+
+  async unsubscribeThread(threadId: string): Promise<void> {
+    await this.client.request("thread/unsubscribe", { threadId });
+    this.activeThreads.delete(threadId);
+  }
+
+  async getBootstrap(): Promise<InitializeBootstrap> {
+    return this.initialize();
+  }
+
+  async respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void> {
+    const request = this.pendingRequestRegistry?.get(requestId);
+    if (!request) {
+      throw new Error(`Pending request not found: ${requestId}`);
+    }
+
+    // Send the response back to the JSON-RPC client
+    this.client.respond(requestId, response);
+
+    // Remove from registry
+    this.pendingRequestRegistry?.remove(requestId);
+
+    // Emit UI event for resolution
+    this.onUiEvent?.({
+      type: "server_request_resolved",
+      threadId,
+      requestId,
+    });
+  }
+
+  private handleServerRequest(message: unknown): void {
+    if (!message || typeof message !== "object") {
+      return;
+    }
+
+    const request = message as Partial<ServerRequestMessage>;
+    if ((typeof request.id !== "string" && typeof request.id !== "number") || typeof request.method !== "string") {
+      return;
+    }
+
+    const threadId = typeof request.params?.threadId === "string" ? request.params.threadId : "unknown";
+
+    switch (request.method) {
+      case "item/commandExecution/requestApproval":
+      case "item/fileChange/requestApproval":
+        // If registry provided, store as pending request; otherwise auto-decline
+        if (this.pendingRequestRegistry) {
+          const requestId = String(request.id);
+          this.pendingRequestRegistry.add({
+            requestId,
+            threadId,
+            method: request.method,
+            params: request.params ?? {},
+            createdAt: Date.now(),
+          });
+          // Emit pending event to UI
+          this.onUiEvent?.({
+            type: "server_request_pending",
+            threadId,
+            requestId,
+            method: request.method,
+            params: request.params ?? {},
+          });
+          return;
+        }
+        // Fall through to auto-decline when no registry
+        this.client.respond(request.id, { decision: "decline" });
+        break;
+      case "item/permissions/requestApproval":
+        this.client.respond(request.id, { permissions: {}, scope: "turn" });
+        break;
+      case "item/tool/requestUserInput":
+        this.client.respond(request.id, { answers: {} });
+        break;
+      case "mcpServer/elicitation/request":
+        this.client.respond(request.id, { action: "decline", content: null, _meta: null });
+        break;
+      case "applyPatchApproval":
+      case "execCommandApproval":
+        this.client.respond(request.id, { decision: "decline" });
+        break;
+      default:
+        return;
+    }
+
+    this.onUiEvent?.({
+      type: "thread_stream_error",
+      threadId,
+      message: `Auto-declined server request: ${request.method}`,
+    });
+  }
+}
+
+export type { InitializeBootstrap };

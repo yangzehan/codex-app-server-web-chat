@@ -1,0 +1,345 @@
+import { startTransition, useEffect, useRef, useState, useLayoutEffect } from "react";
+import type { ThreadRuntimeState } from "@codex-app-server-webchat/shared";
+import {
+  createThread,
+  fetchBootstrap,
+  fetchThread,
+  fetchThreads,
+  respondToServerRequest,
+  startTurn,
+  subscribeThreadStream,
+  type ThreadStreamSubscription,
+} from "./lib/api";
+import { ApprovalSheet } from "./components/approval-sheet";
+import { ThreadSidebar } from "./components/thread-sidebar";
+import { ChatTimeline, type ChatStageLayout } from "./components/chat-timeline";
+import { Composer } from "./components/composer";
+import { EmptyState } from "./components/empty-state";
+import { ErrorState } from "./components/error-state";
+import { RuntimeBanner } from "./components/runtime-banner";
+import { useSessionStore } from "./store/session-store";
+import { LogPage } from "./components/log-page";
+
+type Route = { type: "home" } | { type: "logs" };
+
+const DEFAULT_RUNTIME: ThreadRuntimeState = {
+  connection: "idle",
+  turnState: "idle",
+  pendingRequests: [],
+  lastError: null,
+  lastEventAt: null,
+};
+
+export default function App() {
+  const threadIndex = useSessionStore((state) => state.threadIndex);
+  const activeThreadId = useSessionStore((state) => state.activeThreadId);
+  const threadDetails = useSessionStore((state) => state.threadDetails);
+  const composerText = useSessionStore((state) => state.composerText);
+  const lastError = useSessionStore((state) => state.lastError);
+  const isLoadingThreads = useSessionStore((state) => state.isLoadingThreads);
+  const isLoadingThread = useSessionStore((state) => state.isLoadingThread);
+  const isSubmitting = useSessionStore((state) => state.isSubmitting);
+  const hydrateThreadIndex = useSessionStore((state) => state.hydrateThreadIndex);
+  const upsertThreadSummary = useSessionStore((state) => state.upsertThreadSummary);
+  const setActiveThreadId = useSessionStore((state) => state.setActiveThreadId);
+  const setThreadDetail = useSessionStore((state) => state.setThreadDetail);
+  const ensureThreadDetail = useSessionStore((state) => state.ensureThreadDetail);
+  const applyEvent = useSessionStore((state) => state.applyEvent);
+  const patchThreadRuntime = useSessionStore((state) => state.patchThreadRuntime);
+  const updateComposerText = useSessionStore((state) => state.updateComposerText);
+  const setLastError = useSessionStore((state) => state.setLastError);
+  const setLoadingThreads = useSessionStore((state) => state.setLoadingThreads);
+  const setLoadingThread = useSessionStore((state) => state.setLoadingThread);
+  const setSubmitting = useSessionStore((state) => state.setSubmitting);
+  const streamRef = useRef<ThreadStreamSubscription | null>(null);
+  const [chatLayout, setChatLayout] = useState<ChatStageLayout>("centered");
+  const [reconnectVersion, setReconnectVersion] = useState(0);
+  const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null);
+
+  // Handle URL-based routing synchronously before first paint
+  const [route, setRoute] = useState<Route>(() => {
+    if (typeof window !== "undefined" && window.location.pathname === "/logs") {
+      return { type: "logs" };
+    }
+    return { type: "home" };
+  });
+
+  // Listen to popstate for browser back/forward
+  useLayoutEffect(() => {
+    const handleRoute = () => {
+      const path = window.location.pathname;
+      if (path === "/logs") {
+        setRoute({ type: "logs" });
+      } else {
+        setRoute({ type: "home" });
+      }
+    };
+    window.addEventListener("popstate", handleRoute);
+    return () => window.removeEventListener("popstate", handleRoute);
+  }, []);
+
+  const navigate = (path: string) => {
+    window.history.pushState(null, "", path);
+    if (path === "/logs") {
+      setRoute({ type: "logs" });
+    } else {
+      setRoute({ type: "home" });
+    }
+  };
+
+  // Move early return check after all hooks
+  if (route.type === "logs") {
+    return <LogPage />;
+  }
+
+  const activeThread = activeThreadId ? threadDetails[activeThreadId] ?? null : null;
+  const activeThreadSummary = activeThreadId ? threadIndex.find((thread) => thread.threadId === activeThreadId) ?? null : null;
+  const activeRuntime = activeThread?.runtime ?? DEFAULT_RUNTIME;
+  const activePendingRequest = activeRuntime.pendingRequests[0] ?? null;
+  const hasActiveThread = activeThread !== null;
+  const composerLayout: ChatStageLayout = activeThread ? chatLayout : "centered";
+  const composerBias = composerLayout === "centered" ? "left-soft" : "aligned";
+
+  useEffect(() => {
+    let cancelled = false;
+
+    setLoadingThreads(true);
+    fetchBootstrap()
+      .then(() => fetchThreads())
+      .then((threads) => {
+        if (cancelled) {
+          return;
+        }
+        startTransition(() => {
+          hydrateThreadIndex(threads);
+        });
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setLastError(error instanceof Error ? error.message : "Failed to bootstrap session");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingThreads(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrateThreadIndex, setLastError, setLoadingThreads]);
+
+  useEffect(() => {
+    streamRef.current?.close();
+    streamRef.current = null;
+
+    if (!activeThreadId || !hasActiveThread) {
+      return;
+    }
+
+    patchThreadRuntime(activeThreadId, { connection: "connected", lastError: null });
+    streamRef.current = subscribeThreadStream(
+      activeThreadId,
+      (event) => {
+        startTransition(() => {
+          applyEvent(event);
+        });
+      },
+      (message) => {
+        startTransition(() => {
+          applyEvent({
+            type: "thread_stream_error",
+            threadId: activeThreadId,
+            message,
+          });
+        });
+      },
+    );
+
+    return () => {
+      streamRef.current?.close();
+      streamRef.current = null;
+    };
+  }, [activeThreadId, applyEvent, hasActiveThread, patchThreadRuntime, reconnectVersion]);
+
+  async function handleSelectThread(threadId: string) {
+    setActiveThreadId(threadId);
+    if (threadDetails[threadId]) {
+      return;
+    }
+
+    setLoadingThread(true);
+    try {
+      const thread = await fetchThread(threadId);
+      startTransition(() => {
+        setThreadDetail(threadId, thread);
+      });
+    } catch (error) {
+      setLastError(error instanceof Error ? error.message : "Failed to load thread");
+    } finally {
+      setLoadingThread(false);
+    }
+  }
+
+  async function handleCreateThread() {
+    setSubmitting(true);
+    try {
+      const thread = await createThread();
+      startTransition(() => {
+        upsertThreadSummary(thread);
+        ensureThreadDetail(thread.threadId);
+        setActiveThreadId(thread.threadId);
+      });
+    } catch (error) {
+      setLastError(error instanceof Error ? error.message : "Failed to create thread");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function submitInput(inputText: string) {
+    const trimmed = inputText.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    setSubmitting(true);
+    setLastError(null);
+
+    try {
+      let threadId = activeThreadId;
+
+      if (!threadId) {
+        const thread = await createThread();
+        startTransition(() => {
+          upsertThreadSummary(thread);
+          ensureThreadDetail(thread.threadId);
+          setActiveThreadId(thread.threadId);
+        });
+        threadId = thread.threadId;
+      }
+
+      if (!threadId) {
+        return;
+      }
+
+      const result = await startTurn(threadId, trimmed);
+      startTransition(() => {
+        ensureThreadDetail(threadId);
+        applyEvent({
+          type: "turn_block_started",
+          threadId,
+          turnId: result.turnId,
+          userText: result.userText,
+        });
+        updateComposerText("");
+      });
+    } catch (error) {
+      setLastError(error instanceof Error ? error.message : "Failed to start turn");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSubmit() {
+    await submitInput(composerText);
+  }
+
+  function handleReconnect() {
+    if (!activeThreadId) {
+      return;
+    }
+
+    patchThreadRuntime(activeThreadId, {
+      connection: "reconnecting",
+      lastError: null,
+    });
+    setReconnectVersion((value) => value + 1);
+  }
+
+  async function handleRetry() {
+    if (!activeThread?.retryableInput) {
+      return;
+    }
+
+    await submitInput(activeThread.retryableInput);
+  }
+
+  async function handleRespondToRequest(decision: "accept" | "decline") {
+    if (!activeThreadId || !activePendingRequest) {
+      return;
+    }
+
+    setRespondingRequestId(activePendingRequest.requestId);
+
+    try {
+      await respondToServerRequest(activeThreadId, activePendingRequest.requestId, decision);
+    } catch (error) {
+      setLastError(error instanceof Error ? error.message : "Failed to respond to approval request");
+    } finally {
+      setRespondingRequestId(null);
+    }
+  }
+
+  return (
+    <div className="app-shell">
+      <ThreadSidebar
+        threads={threadIndex}
+        activeThreadId={activeThreadId}
+        isLoading={isLoadingThreads}
+        onCreateThread={handleCreateThread}
+        onSelectThread={handleSelectThread}
+      />
+      <main className="main-panel" data-shell-layout="sticky-composer" data-shell-primitive="flex-column">
+        <header className="main-panel__header">
+          <div>
+            <p className="eyebrow">Chat workspace</p>
+            <h2 className="main-panel__title">{activeThreadSummary?.title ?? "Web Chat"}</h2>
+          </div>
+          <p className="main-panel__meta">
+            {activeThread ? `${activeThread.timeline.length} turn${activeThread.timeline.length === 1 ? "" : "s"}` : "Threaded assistant workspace"}
+          </p>
+        </header>
+        {lastError ? <ErrorState message={lastError} onDismiss={() => setLastError(null)} /> : null}
+        {activeThread ? (
+          <RuntimeBanner
+            runtime={activeRuntime}
+            canRetry={Boolean(activeThread.retryableInput)}
+            onReconnect={handleReconnect}
+            onRetry={handleRetry}
+          />
+        ) : null}
+        <section className="timeline-panel" data-scroll-region="timeline">
+          {!activeThreadId ? (
+            <EmptyState title="Choose a thread" description="Select a thread from the left sidebar or create a new one." />
+          ) : isLoadingThread && !activeThread ? (
+            <EmptyState title="Loading thread" description="Fetching the latest history for the selected thread." />
+          ) : (
+            <>
+              <ApprovalSheet
+                request={activePendingRequest}
+                isSubmitting={respondingRequestId === activePendingRequest?.requestId}
+                onRespond={handleRespondToRequest}
+              />
+              <ChatTimeline timeline={activeThread?.timeline ?? []} onLayoutChange={setChatLayout} />
+            </>
+          )}
+        </section>
+        <div
+          className="main-panel__composer"
+          data-chat-bias={composerBias}
+          data-chat-layout={composerLayout}
+          data-stick-to-edge="bottom"
+        >
+          <Composer
+            value={composerText}
+            disabled={isSubmitting}
+            onChange={updateComposerText}
+            onSubmit={handleSubmit}
+          />
+        </div>
+      </main>
+    </div>
+  );
+}
