@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type KeyboardEvent } from "react";
 import { useSessionStore } from "../store/session-store";
+import type { Skill, SkillCwdEntry } from "@codex-app-server-webchat/shared";
 
 type ComposerProps = {
   value: string;
@@ -12,7 +13,7 @@ export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps)
   const [showSkills, setShowSkills] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const skills = useSessionStore((state) => (state as any).skills);
+  const skills = useSessionStore((state) => state.skills);
 
   useEffect(() => {
     if (value.startsWith("/") && value.length > 1) {
@@ -26,13 +27,13 @@ export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps)
     }
   }, [value]);
 
-  const getMatchingSkills = () => {
+  const getMatchingSkills = (): Skill[] => {
     if (!skills) return [];
     const query = value.slice(1).toLowerCase();
-    const allSkills = skills.flatMap((cwd: any) => cwd.skills);
+    const allSkills: Skill[] = skills.flatMap((cwd: SkillCwdEntry) => cwd.skills);
     if (!query) return allSkills;
     return allSkills.filter(
-      (skill: any) =>
+      (skill) =>
         skill.name.toLowerCase().includes(query) ||
         skill.description?.toLowerCase().includes(query),
     );
@@ -70,7 +71,7 @@ export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps)
         <div className="composer__skills-dropdown">
           <div className="composer__skills-header">Available skills:</div>
           <div className="composer__skills-list">
-            {matchingSkills.map((skill: any, index: number) => (
+            {matchingSkills.map((skill, index: number) => (
               <button
                 key={skill.name}
                 className={`composer__skill-item ${index === selectedIndex ? "selected" : ""}`}

@@ -19,8 +19,10 @@ import { ErrorState } from "./components/error-state";
 import { RuntimeBanner } from "./components/runtime-banner";
 import { useSessionStore } from "./store/session-store";
 import { LogPage } from "./components/log-page";
+import { SkillsMenu } from "./components/skills-menu";
+import { SkillsPage } from "./pages/skills-page";
 
-type Route = { type: "home" } | { type: "logs" };
+type Route = { type: "home" } | { type: "logs" } | { type: "skills" };
 
 const DEFAULT_RUNTIME: ThreadRuntimeState = {
   connection: "idle",
@@ -58,9 +60,9 @@ export default function App() {
 
   // Handle URL-based routing synchronously before first paint
   const [route, setRoute] = useState<Route>(() => {
-    if (typeof window !== "undefined" && window.location.pathname === "/logs") {
-      return { type: "logs" };
-    }
+    const path = window.location.pathname;
+    if (path === "/logs") return { type: "logs" };
+    if (path === "/skills") return { type: "skills" };
     return { type: "home" };
   });
 
@@ -70,6 +72,8 @@ export default function App() {
       const path = window.location.pathname;
       if (path === "/logs") {
         setRoute({ type: "logs" });
+      } else if (path === "/skills") {
+        setRoute({ type: "skills" });
       } else {
         setRoute({ type: "home" });
       }
@@ -82,6 +86,8 @@ export default function App() {
     window.history.pushState(null, "", path);
     if (path === "/logs") {
       setRoute({ type: "logs" });
+    } else if (path === "/skills") {
+      setRoute({ type: "skills" });
     } else {
       setRoute({ type: "home" });
     }
@@ -90,6 +96,10 @@ export default function App() {
   // Move early return check after all hooks
   if (route.type === "logs") {
     return <LogPage />;
+  }
+
+  if (route.type === "skills") {
+    return <SkillsPage />;
   }
 
   const activeThread = activeThreadId ? threadDetails[activeThreadId] ?? null : null;
@@ -296,6 +306,9 @@ export default function App() {
           <div>
             <p className="eyebrow">Chat workspace</p>
             <h2 className="main-panel__title">{activeThreadSummary?.title ?? "Web Chat"}</h2>
+          </div>
+          <div className="header-actions">
+            <SkillsMenu />
           </div>
           <p className="main-panel__meta">
             {activeThread ? `${activeThread.timeline.length} turn${activeThread.timeline.length === 1 ? "" : "s"}` : "Threaded assistant workspace"}

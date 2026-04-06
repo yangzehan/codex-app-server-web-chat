@@ -1,6 +1,6 @@
 import {
   applyLiveUiEvent,
-  type SkillsListResponse,
+  type SkillCwdEntry,
   type ThreadRuntimeState,
   type ThreadViewModel,
   type UiEvent,
@@ -37,7 +37,7 @@ type SessionState = {
   isLoadingThreads: boolean;
   isLoadingThread: boolean;
   isSubmitting: boolean;
-  skills: SkillsListResponse["data"];
+  skills: SkillCwdEntry[];
   skillsLoading: boolean;
   skillsError: string | null;
   fetchSkills(): Promise<void>;
@@ -73,7 +73,7 @@ export const createSessionStore = () =>
       try {
         const { fetchSkills: apiFetchSkills } = await import("../lib/api");
         const response = await apiFetchSkills();
-        const data = (response as { data?: SkillsListResponse["data"] }).data ?? [];
+        const data = (response as { data?: SkillCwdEntry[] }).data ?? [];
         set({ skills: data, skillsLoading: false });
       } catch (error) {
         set({
