@@ -11,6 +11,7 @@ import { registerThreadRoutes } from "./routes/threads";
 import { registerTurnRoutes } from "./routes/turns";
 import { registerServerRequestRoutes } from "./routes/server-requests";
 import { registerLogRoutes } from "./routes/logs";
+import { registerSkillsRoutes } from "./routes/skills";
 import { handleThreadStream } from "./routes/stream";
 
 type AppAdapter = {
@@ -20,6 +21,7 @@ type AppAdapter = {
   readThread(threadId: string): Promise<any>;
   startTurn(threadId: string, inputText: string): Promise<unknown>;
   respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void>;
+  listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown>;
 };
 
 type AppRouter = {
@@ -41,6 +43,7 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   registerTurnRoutes(app, options.adapter);
   registerServerRequestRoutes(app, options.adapter);
   registerLogRoutes(app, options.logger);
+  registerSkillsRoutes(app, options.adapter);
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);
   });
