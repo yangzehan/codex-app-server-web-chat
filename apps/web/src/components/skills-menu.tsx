@@ -61,7 +61,7 @@ export function SkillsMenu({ onSelectSkill }: SkillsMenuProps /* eslint-disable-
                     {entry.skills.map((skill) => (
                       <button key={skill.name} className="skills-menu__item" onClick={() => handleSkillClick(skill)}>
                         <span>{skill.name}</span>
-                        {skill.interface?.shortDescription && <span className="skills-menu__item-desc">{skill.shortDescription}</span>}
+                        {skill.interface?.shortDescription && <span className="skills-menu__item-desc">{skill.interface.shortDescription}</span>}
                         <span className="arrow">&#8250;</span>
                       </button>
                     ))}
