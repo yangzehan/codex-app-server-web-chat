@@ -3,7 +3,6 @@ import type { ThreadRuntimeState } from "@codex-app-server-webchat/shared";
 import {
   createThread,
   fetchBootstrap,
-  fetchMcpList,
   fetchThread,
   fetchThreads,
   respondToServerRequest,
@@ -26,6 +25,8 @@ import { SkillsPage } from "./pages/skills-page";
 import { SkillDetailPage } from "./pages/skill-detail-page";
 import { McpPage } from "./pages/mcp-page";
 import { McpDetailPage } from "./pages/mcp-detail-page";
+import { McpModal } from "./components/mcp-modal";
+import { SkillsModal } from "./components/skills-modal";
 
 type Route = { type: "home" } | { type: "logs" } | { type: "skills" } | { type: "skillDetail"; skillName: string; cwd: string } | { type: "mcp" } | { type: "mcpDetail"; serverName: string };
 
@@ -62,6 +63,28 @@ export default function App() {
   const [chatLayout, setChatLayout] = useState<ChatStageLayout>("centered");
   const [reconnectVersion, setReconnectVersion] = useState(0);
   const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null);
+  const [showMcpModal, setShowMcpModal] = useState(false);
+  const [showSkillsModal, setShowSkillsModal] = useState(false);
+  const mcps = useSessionStore((state) => state.mcps);
+  const mcpsLoading = useSessionStore((state) => state.mcpsLoading);
+  const fetchMcps = useSessionStore((state) => state.fetchMcps);
+  const skills = useSessionStore((state) => state.skills);
+  const skillsLoading = useSessionStore((state) => state.skillsLoading);
+  const fetchSkills = useSessionStore((state) => state.fetchSkills);
+
+  // 打开 MCP Modal 时加载数据
+  useEffect(() => {
+    if (showMcpModal && mcps.length === 0 && !mcpsLoading) {
+      fetchMcps();
+    }
+  }, [showMcpModal, mcps.length, mcpsLoading, fetchMcps]);
+
+  // 打开 Skills Modal 时加载数据
+  useEffect(() => {
+    if (showSkillsModal && skills.length === 0 && !skillsLoading) {
+      fetchSkills();
+    }
+  }, [showSkillsModal, skills.length, skillsLoading, fetchSkills]);
 
   // Use URL-based page detection that works with SSR
   const path = typeof window !== "undefined" ? window.location.pathname : "/";
@@ -229,25 +252,17 @@ export default function App() {
       return;
     }
 
-    // Handle /mcp command
+    // 处理 /mcp 命令 - 发送时弹出 Modal
     if (trimmed === "/mcp") {
-      setSubmitting(true);
-      setLastError(null);
-      try {
-        const mcps = await fetchMcpList();
-        if (activeThreadId) {
-          applyEvent({
-            type: "mcp_list",
-            threadId: activeThreadId,
-            mcps,
-          });
-          updateComposerText("");
-        }
-      } catch (error) {
-        setLastError(error instanceof Error ? error.message : "Failed to fetch MCP servers");
-      } finally {
-        setSubmitting(false);
-      }
+      setShowMcpModal(true);
+      updateComposerText("");
+      return;
+    }
+
+    // 处理 /skills 命令 - 发送时弹出 Modal
+    if (trimmed === "/skills") {
+      setShowSkillsModal(true);
+      updateComposerText("");
       return;
     }
 
@@ -391,6 +406,16 @@ export default function App() {
           />
         </div>
       </main>
+      <McpModal
+        mcps={mcps}
+        isOpen={showMcpModal}
+        onClose={() => setShowMcpModal(false)}
+      />
+      <SkillsModal
+        skills={skills}
+        isOpen={showSkillsModal}
+        onClose={() => setShowSkillsModal(false)}
+      />
     </div>
   );
 }

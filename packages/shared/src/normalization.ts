@@ -297,21 +297,50 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
           },
         },
       };
-    case "mcp_list":
+    case "mcp_list": {
+      const mcpCard: ActivityCardModel = {
+        id: "mcp-list",
+        kind: "mcpList",
+        mcps: event.mcps,
+      };
+      // Prefer inProgress turn, then last turn, else create synthetic one
+      const inProgressIdx = currentThread.timeline.findIndex((t) => t.status === "inProgress");
+      if (inProgressIdx !== -1) {
+        return {
+          ...currentThread,
+          timeline: currentThread.timeline.map((turn, idx) =>
+            idx === inProgressIdx
+              ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, mcpCard) }
+              : turn,
+          ),
+        };
+      }
+      if (currentThread.timeline.length > 0) {
+        const lastIdx = currentThread.timeline.length - 1;
+        return {
+          ...currentThread,
+          timeline: currentThread.timeline.map((turn, idx) =>
+            idx === lastIdx
+              ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, mcpCard) }
+              : turn,
+          ),
+        };
+      }
+      // Empty timeline: create synthetic turn
       return {
         ...currentThread,
-        timeline: currentThread.timeline.map((turn) =>
-          turn.status === "inProgress"
-            ? {
-                ...turn,
-                activityCards: upsertActivityCard(turn.activityCards, {
-                  id: `mcp-list-${turn.turnId}`,
-                  kind: "mcpList",
-                  mcps: event.mcps,
-                }),
-              }
-            : turn,
-        ),
+        timeline: [
+          {
+            turnId: "mcp-list",
+            status: "completed" as const,
+            userText: "/mcp",
+            assistantText: "",
+            activityCards: [mcpCard],
+            pendingRequestIds: [],
+            lastError: null,
+          },
+        ],
       };
+    }
   }
 }

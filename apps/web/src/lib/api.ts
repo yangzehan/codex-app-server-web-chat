@@ -143,7 +143,7 @@ export async function fetchMcpList(): Promise<McpServerStatus[]> {
     throw new Error(`Failed to fetch MCP servers: ${response.statusText}`);
   }
   const data = await response.json();
-  return Array.isArray(data) ? data : [];
+  return Array.isArray(data) ? data : (data.data ?? []);
 }
 
 export { subscribeThreadStream, type ThreadStreamSubscription };

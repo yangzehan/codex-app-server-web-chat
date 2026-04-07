@@ -5,6 +5,7 @@ export interface Command {
 
 export const commands: Command[] = [
   { name: "mcp", description: "Show MCP servers list" },
+  { name: "skills", description: "Show skills list" },
   { name: "config", description: "Open configuration" },
 ];
 

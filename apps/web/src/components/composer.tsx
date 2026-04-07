@@ -59,6 +59,13 @@ export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps)
   const totalItems = matchingCommands.length + matchingSkills.length;
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    // Tab 键处理 - 选中第一个匹配项
+    if (event.key === "Tab" && showSkills && totalItems > 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      executeSelectedItem();
+      return;
+    }
     if (event.key === "ArrowDown" && showSkills && totalItems > 0) {
       event.preventDefault();
       setSelectedIndex((i) => Math.min(i + 1, totalItems - 1));
@@ -67,16 +74,23 @@ export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps)
       setSelectedIndex((i) => Math.max(i - 1, 0));
     } else if (event.key === "Enter" && showSkills && totalItems > 0 && !event.shiftKey) {
       event.preventDefault();
-      if (selectedIndex < matchingCommands.length) {
-        selectCommand(matchingCommands[selectedIndex]);
-      } else {
-        selectSkill(matchingSkills[selectedIndex - matchingCommands.length].name);
-      }
+      executeSelectedItem();
     } else if (event.key === "Escape" && showSkills) {
       setShowSkills(false);
     } else if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       onSubmit();
+    }
+  }
+
+  // 执行选中的命令/Skill - 只是填充，不提交
+  function executeSelectedItem() {
+    if (selectedIndex < matchingCommands.length) {
+      const cmd = matchingCommands[selectedIndex];
+      // 选中命令并填充到输入框
+      selectCommand(cmd);
+    } else {
+      selectSkill(matchingSkills[selectedIndex - matchingCommands.length].name);
     }
   }
 
