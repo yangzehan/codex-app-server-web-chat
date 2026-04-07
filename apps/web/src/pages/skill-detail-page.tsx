@@ -67,6 +67,7 @@ export function SkillDetailPage({ cwd, skillName }: SkillDetailPageProps) {
 
   const handleBack = () => {
     window.history.pushState(null, "", "/skills");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
   };
 
   if (loading) {

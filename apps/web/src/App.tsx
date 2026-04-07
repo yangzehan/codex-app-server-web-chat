@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useRef, useState, useLayoutEffect } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import type { ThreadRuntimeState } from "@codex-app-server-webchat/shared";
 import {
   createThread,
@@ -59,66 +59,43 @@ export default function App() {
   const [reconnectVersion, setReconnectVersion] = useState(0);
   const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null);
 
-  // Handle URL-based routing synchronously before first paint
-  const [route, setRoute] = useState<Route>(() => {
-    const path = window.location.pathname;
-    if (path === "/logs") return { type: "logs" };
-    if (path === "/skills") return { type: "skills" };
-    const skillsMatch = path.match(/^\/skills\/(.+)\/(.+)$/);
-    if (skillsMatch) {
-      return { type: "skillDetail", cwd: decodeURIComponent(skillsMatch[1]), skillName: decodeURIComponent(skillsMatch[2]) };
-    }
-    return { type: "home" };
-  });
+  // Use URL-based page detection that works with SSR
+  const path = typeof window !== "undefined" ? window.location.pathname : "/";
+  const currentPage = path === "/logs" ? "logs"
+    : path === "/skills" ? "skills"
+    : path.match(/^\/skills\/(.+)\/(.+)$/) ? "skillDetail"
+    : "home";
 
-  // Listen to popstate for browser back/forward
-  useLayoutEffect(() => {
-    const handleRoute = () => {
-      const path = window.location.pathname;
-      if (path === "/logs") {
-        setRoute({ type: "logs" });
-      } else if (path === "/skills") {
-        setRoute({ type: "skills" });
-      } else {
-        const skillsMatch = path.match(/^\/skills\/(.+)\/(.+)$/);
-        if (skillsMatch) {
-          setRoute({ type: "skillDetail", cwd: decodeURIComponent(skillsMatch[1]), skillName: decodeURIComponent(skillsMatch[2]) });
-        } else {
-          setRoute({ type: "home" });
-        }
-      }
+  const skillDetailMatch = path.match(/^\/skills\/(.+)\/(.+)$/);
+  const skillDetailParams = skillDetailMatch
+    ? { cwd: decodeURIComponent(skillDetailMatch[1]), skillName: decodeURIComponent(skillDetailMatch[2]) }
+    : null;
+
+  // Listen to popstate for browser back/forward - only for client-side navigation
+  useEffect(() => {
+    const handlePopstate = () => {
+      // Force reload on back/forward for now
+      window.location.reload();
     };
-    window.addEventListener("popstate", handleRoute);
-    return () => window.removeEventListener("popstate", handleRoute);
+    window.addEventListener("popstate", handlePopstate);
+    return () => window.removeEventListener("popstate", handlePopstate);
   }, []);
 
   const navigate = (path: string) => {
-    window.history.pushState(null, "", path);
-    if (path === "/logs") {
-      setRoute({ type: "logs" });
-    } else if (path === "/skills") {
-      setRoute({ type: "skills" });
-    } else {
-      const skillsMatch = path.match(/^\/skills\/(.+)\/(.+)$/);
-      if (skillsMatch) {
-        setRoute({ type: "skillDetail", cwd: decodeURIComponent(skillsMatch[1]), skillName: decodeURIComponent(skillsMatch[2]) });
-      } else {
-        setRoute({ type: "home" });
-      }
-    }
+    window.location.href = path;
   };
 
-  // Move early return check after all hooks
-  if (route.type === "logs") {
+  // Early return for page-based rendering
+  if (currentPage === "logs") {
     return <LogPage />;
   }
 
-  if (route.type === "skills") {
+  if (currentPage === "skills") {
     return <SkillsPage />;
   }
 
-  if (route.type === "skillDetail") {
-    return <SkillDetailPage cwd={route.cwd} skillName={route.skillName} />;
+  if (currentPage === "skillDetail" && skillDetailParams) {
+    return <SkillDetailPage cwd={skillDetailParams.cwd} skillName={skillDetailParams.skillName} />;
   }
 
   const activeThread = activeThreadId ? threadDetails[activeThreadId] ?? null : null;
@@ -327,7 +304,7 @@ export default function App() {
             <h2 className="main-panel__title">{activeThreadSummary?.title ?? "Web Chat"}</h2>
           </div>
           <div className="header-actions">
-            <SkillsMenu />
+            <SkillsMenu onNavigate={navigate} />
           </div>
           <p className="main-panel__meta">
             {activeThread ? `${activeThread.timeline.length} turn${activeThread.timeline.length === 1 ? "" : "s"}` : "Threaded assistant workspace"}

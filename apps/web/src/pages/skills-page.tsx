@@ -15,11 +15,13 @@ export function SkillsPage() {
 
   const handleBack = () => {
     window.history.pushState(null, "", "/");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
   };
 
   const navigateToSkill = (skill: Skill, cwd: string) => {
     const path = `/skills/${encodeURIComponent(cwd)}/${encodeURIComponent(skill.name)}`;
     window.history.pushState(null, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
   };
 
   const getSkillIcon = (skill: Skill) => {

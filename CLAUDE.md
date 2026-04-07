@@ -103,7 +103,7 @@ The BFF exposes:
 
 ## 禁止使用自带的写、读工具来对项目内的文件进行搜索，改为使用ij_mcp来写、读项目内的文件。
 ## 禁止使用ij_mcp来读、写项目外的文件
+## 禁止使用 Bash 中的 sed/echo/cat 等命令修改项目内文件，必须使用 mcp__ij-mcp__ 系列的编辑工具
 ## projectPath: "//wsl.localhost/Ubuntu-24.04/home/yzh/job/codex-app-server-web-chat"
 ## 优先使用obsidian-cli搜索关于codex的技术知识
-## 涉及前端的功能开发必须npm run dev 启动应用后使用 agent-browser dogfood 技能进行验证
-## 涉及前端开发要加载frontend-design技能提升前端审美
+## 前端开发工作流 - 涉及前端开发时，必须先加载 frontend-design 技能；修改代码后，必须使用 npm run dev 启动应用；启动后使用 agent-browser dogfood 技能验证功能是否正常

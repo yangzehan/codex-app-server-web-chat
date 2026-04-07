@@ -1,6 +1,15 @@
-export function SkillsMenu() {
+interface SkillsMenuProps {
+  onNavigate?: (path: string) => void;
+}
+
+export function SkillsMenu({ onNavigate }: SkillsMenuProps) {
   const handleNavigateToSkillsPage = () => {
-    window.history.pushState(null, "", "/skills");
+    if (onNavigate) {
+      onNavigate("/skills");
+    } else {
+      window.history.pushState(null, "", "/skills");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }
   };
 
   return (
