@@ -101,6 +101,26 @@ The BFF exposes:
 - No MCP, skills, or apps management UI yet
 - Thread timeline focuses on: `plan`, `reasoning`, `commandExecution`, `fileChange`, `error`, and fallback cards
 
+## MCP Integration (Phase 2)
+
+- `GET /api/mcp` - list MCP servers from app-server
+- `/mcp` command in composer shows command autocomplete
+- Sending `/mcp` displays MCP server list as activity card
+- MCP page at `/mcp` with search and card grid
+- MCP detail page at `/mcp/:serverName` shows tools/resources
+
+## Development Workflow
+
+- Use superpowers:subagent-driven-development for feature implementation
+- Create team with TeamCreate for coordinated multi-agent work
+- Use agent-browser for dogfood testing
+- Test in worktree before merging to master
+
+## Build Notes
+
+- Adding new packages to shared requires paths config in tsconfig
+- Run npm run build --workspaces --if-present after adding new files
+
 ## 禁止使用自带的写、读工具来对项目内的文件进行搜索，改为使用ij_mcp来写、读项目内的文件。
 ## 禁止使用ij_mcp来读、写项目外的文件
 ## 禁止使用 Bash 中的 sed/echo/cat 等命令修改项目内文件，必须使用 mcp__ij-mcp__ 系列的编辑工具
