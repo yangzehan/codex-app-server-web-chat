@@ -1,5 +1,6 @@
 import {
   applyLiveUiEvent,
+  type McpServerStatus,
   type SkillCwdEntry,
   type ThreadRuntimeState,
   type ThreadViewModel,
@@ -42,6 +43,10 @@ type SessionState = {
   skillsError: string | null;
   fetchSkills(): Promise<void>;
   fetchSkillContent(path: string): Promise<string>;
+  mcps: McpServerStatus[];
+  mcpsLoading: boolean;
+  mcpsError: string | null;
+  fetchMcps(): Promise<void>;
   hydrateThreadIndex(threadIndex: ThreadSummary[]): void;
   upsertThreadSummary(thread: ThreadSummary): void;
   setActiveThreadId(threadId: string | null): void;
@@ -69,6 +74,9 @@ export const createSessionStore = () =>
     skills: [],
     skillsLoading: false,
     skillsError: null,
+    mcps: [],
+    mcpsLoading: false,
+    mcpsError: null,
     async fetchSkills() {
       set({ skillsLoading: true, skillsError: null });
       try {
@@ -86,6 +94,19 @@ export const createSessionStore = () =>
     async fetchSkillContent(path: string) {
       const { fetchSkillContent: apiFetchSkillContent } = await import("../lib/api");
       return apiFetchSkillContent(path);
+    },
+    async fetchMcps() {
+      set({ mcpsLoading: true, mcpsError: null });
+      try {
+        const { fetchMcpList } = await import("../lib/api");
+        const data = await fetchMcpList();
+        set({ mcps: data, mcpsLoading: false });
+      } catch (error) {
+        set({
+          mcpsError: error instanceof Error ? error.message : "Failed to fetch MCP servers",
+          mcpsLoading: false,
+        });
+      }
     },
     hydrateThreadIndex(threadIndex) {
       set({ threadIndex });

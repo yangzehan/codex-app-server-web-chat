@@ -1,4 +1,5 @@
 import type { CommandExecutionStatus, FileUpdateChange, PatchApplyStatus, TurnStatus } from "./protocol";
+import type { McpServerStatus } from "./mcp";
 
 export type ActivityCardModel =
   | {
@@ -39,6 +40,11 @@ export type ActivityCardModel =
       id: string;
       kind: "fallback";
       itemType: string;
+    }
+  | {
+      id: string;
+      kind: "mcpList";
+      mcps: McpServerStatus[];
     };
 
 export type TurnBlockModel = {

@@ -3,6 +3,7 @@ import type { ThreadRuntimeState } from "@codex-app-server-webchat/shared";
 import {
   createThread,
   fetchBootstrap,
+  fetchMcpList,
   fetchThread,
   fetchThreads,
   respondToServerRequest,
@@ -20,10 +21,13 @@ import { RuntimeBanner } from "./components/runtime-banner";
 import { useSessionStore } from "./store/session-store";
 import { LogPage } from "./components/log-page";
 import { SkillsMenu } from "./components/skills-menu";
+import { McpMenu } from "./components/mcp-menu";
 import { SkillsPage } from "./pages/skills-page";
 import { SkillDetailPage } from "./pages/skill-detail-page";
+import { McpPage } from "./pages/mcp-page";
+import { McpDetailPage } from "./pages/mcp-detail-page";
 
-type Route = { type: "home" } | { type: "logs" } | { type: "skills" } | { type: "skillDetail"; skillName: string; cwd: string };
+type Route = { type: "home" } | { type: "logs" } | { type: "skills" } | { type: "skillDetail"; skillName: string; cwd: string } | { type: "mcp" } | { type: "mcpDetail"; serverName: string };
 
 const DEFAULT_RUNTIME: ThreadRuntimeState = {
   connection: "idle",
@@ -63,12 +67,19 @@ export default function App() {
   const path = typeof window !== "undefined" ? window.location.pathname : "/";
   const currentPage = path === "/logs" ? "logs"
     : path === "/skills" ? "skills"
+    : path === "/mcp" ? "mcp"
     : path.match(/^\/skills\/(.+)\/(.+)$/) ? "skillDetail"
+    : path.match(/^\/mcp\/(.+)$/) ? "mcpDetail"
     : "home";
 
   const skillDetailMatch = path.match(/^\/skills\/(.+)\/(.+)$/);
   const skillDetailParams = skillDetailMatch
     ? { cwd: decodeURIComponent(skillDetailMatch[1]), skillName: decodeURIComponent(skillDetailMatch[2]) }
+    : null;
+
+  const mcpDetailMatch = path.match(/^\/mcp\/(.+)$/);
+  const mcpDetailParams = mcpDetailMatch
+    ? { serverName: decodeURIComponent(mcpDetailMatch[1]) }
     : null;
 
   // Listen to popstate for browser back/forward - only for client-side navigation
@@ -96,6 +107,14 @@ export default function App() {
 
   if (currentPage === "skillDetail" && skillDetailParams) {
     return <SkillDetailPage cwd={skillDetailParams.cwd} skillName={skillDetailParams.skillName} />;
+  }
+
+  if (currentPage === "mcp") {
+    return <McpPage />;
+  }
+
+  if (currentPage === "mcpDetail" && mcpDetailParams) {
+    return <McpDetailPage serverName={mcpDetailParams.serverName} />;
   }
 
   const activeThread = activeThreadId ? threadDetails[activeThreadId] ?? null : null;
@@ -210,6 +229,28 @@ export default function App() {
       return;
     }
 
+    // Handle /mcp command
+    if (trimmed === "/mcp") {
+      setSubmitting(true);
+      setLastError(null);
+      try {
+        const mcps = await fetchMcpList();
+        if (activeThreadId) {
+          applyEvent({
+            type: "mcp_list",
+            threadId: activeThreadId,
+            mcps,
+          });
+          updateComposerText("");
+        }
+      } catch (error) {
+        setLastError(error instanceof Error ? error.message : "Failed to fetch MCP servers");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     setSubmitting(true);
     setLastError(null);
 
@@ -304,6 +345,7 @@ export default function App() {
             <h2 className="main-panel__title">{activeThreadSummary?.title ?? "Web Chat"}</h2>
           </div>
           <div className="header-actions">
+            <McpMenu onNavigate={navigate} />
             <SkillsMenu onNavigate={navigate} />
           </div>
           <p className="main-panel__meta">

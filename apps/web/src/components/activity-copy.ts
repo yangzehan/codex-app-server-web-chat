@@ -7,6 +7,7 @@ const activityKindLabels: Record<ActivityCardModel["kind"], string> = {
   fileChange: "File edits",
   error: "Errors",
   fallback: "Events",
+  mcpList: "MCP Servers",
 };
 
 function truncate(value: string, maxLength: number) {

@@ -297,5 +297,21 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
           },
         },
       };
+    case "mcp_list":
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn) =>
+          turn.status === "inProgress"
+            ? {
+                ...turn,
+                activityCards: upsertActivityCard(turn.activityCards, {
+                  id: `mcp-list-${turn.turnId}`,
+                  kind: "mcpList",
+                  mcps: event.mcps,
+                }),
+              }
+            : turn,
+        ),
+      };
   }
 }

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type KeyboardEvent } from "react";
 import { useSessionStore } from "../store/session-store";
 import type { Skill, SkillCwdEntry } from "@codex-app-server-webchat/shared";
+import { filterCommands, type Command } from "../lib/commands";
 
 type ComposerProps = {
   value: string;
@@ -48,18 +49,29 @@ export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps)
     );
   };
 
+  const getMatchingCommands = (): Command[] => {
+    const query = value.slice(1);
+    return filterCommands(query);
+  };
+
   const matchingSkills = getMatchingSkills();
+  const matchingCommands = getMatchingCommands();
+  const totalItems = matchingCommands.length + matchingSkills.length;
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "ArrowDown" && showSkills && matchingSkills.length > 0) {
+    if (event.key === "ArrowDown" && showSkills && totalItems > 0) {
       event.preventDefault();
-      setSelectedIndex((i) => Math.min(i + 1, matchingSkills.length - 1));
-    } else if (event.key === "ArrowUp" && showSkills && matchingSkills.length > 0) {
+      setSelectedIndex((i) => Math.min(i + 1, totalItems - 1));
+    } else if (event.key === "ArrowUp" && showSkills && totalItems > 0) {
       event.preventDefault();
       setSelectedIndex((i) => Math.max(i - 1, 0));
-    } else if (event.key === "Enter" && showSkills && matchingSkills.length > 0 && !event.shiftKey) {
+    } else if (event.key === "Enter" && showSkills && totalItems > 0 && !event.shiftKey) {
       event.preventDefault();
-      selectSkill(matchingSkills[selectedIndex].name);
+      if (selectedIndex < matchingCommands.length) {
+        selectCommand(matchingCommands[selectedIndex]);
+      } else {
+        selectSkill(matchingSkills[selectedIndex - matchingCommands.length].name);
+      }
     } else if (event.key === "Escape" && showSkills) {
       setShowSkills(false);
     } else if (event.key === "Enter" && !event.shiftKey) {
@@ -74,16 +86,32 @@ export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps)
     inputRef.current?.focus();
   };
 
+  const selectCommand = (cmd: Command) => {
+    onChange(`/${cmd.name} `);
+    setShowSkills(false);
+    inputRef.current?.focus();
+  };
+
   return (
     <div className="composer">
-      {showSkills && matchingSkills.length > 0 && (
+      {showSkills && totalItems > 0 && (
         <div className="composer__skills-dropdown">
-          <div className="composer__skills-header">Available skills:</div>
+          <div className="composer__skills-header">Commands & Skills:</div>
           <div className="composer__skills-list">
+            {matchingCommands.map((cmd, index: number) => (
+              <button
+                key={cmd.name}
+                className={`composer__skill-item ${index === selectedIndex ? "selected" : ""}`}
+                onClick={() => selectCommand(cmd)}
+              >
+                <span className="name">/{cmd.name}</span>
+                <span className="desc">{cmd.description}</span>
+              </button>
+            ))}
             {matchingSkills.map((skill, index: number) => (
               <button
                 key={skill.name}
-                className={`composer__skill-item ${index === selectedIndex ? "selected" : ""}`}
+                className={`composer__skill-item ${index + matchingCommands.length === selectedIndex ? "selected" : ""}`}
                 onClick={() => selectSkill(skill.name)}
               >
                 <span className="name">/{skill.name}</span>

@@ -1,4 +1,5 @@
 import type {
+  McpServerStatus,
   PendingServerRequest,
   Thread,
   ThreadListResponse,
@@ -134,6 +135,15 @@ export async function fetchSkillContent(path: string): Promise<string> {
     return atob(data.dataBase64);
   }
   return typeof data === "string" ? data : data.content ?? "";
+}
+
+export async function fetchMcpList(): Promise<McpServerStatus[]> {
+  const response = await fetch("/api/mcp");
+  if (!response.ok) {
+    throw new Error(`Failed to fetch MCP servers: ${response.statusText}`);
+  }
+  const data = await response.json();
+  return Array.isArray(data) ? data : [];
 }
 
 export { subscribeThreadStream, type ThreadStreamSubscription };
