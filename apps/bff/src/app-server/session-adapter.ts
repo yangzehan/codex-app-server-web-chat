@@ -100,6 +100,10 @@ export class CodexSessionAdapter {
     return this.client.request("skills/list", params ?? {});
   }
 
+  async listMcpServers(): Promise<unknown> {
+    return this.client.request("mcpServerStatus/list", {});
+  }
+
   async readSkillFile(path: string): Promise<unknown> {
     return this.client.request("fs/readFile", { path, encoding: "utf-8" });
   }

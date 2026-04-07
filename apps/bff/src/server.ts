@@ -12,12 +12,14 @@ import { registerTurnRoutes } from "./routes/turns";
 import { registerServerRequestRoutes } from "./routes/server-requests";
 import { registerLogRoutes } from "./routes/logs";
 import { registerSkillsRoutes } from "./routes/skills";
+import { registerMcpRoutes } from "./routes/mcp";
 import { handleThreadStream } from "./routes/stream";
 
 type AppAdapter = {
   getBootstrap(): Promise<unknown>;
   listThreads(): Promise<unknown>;
   listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown>;
+  listMcpServers(): Promise<unknown>;
   readSkillFile(path: string): Promise<unknown>;
   startThread(): Promise<unknown>;
   readThread(threadId: string): Promise<any>;
@@ -45,6 +47,7 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   registerServerRequestRoutes(app, options.adapter);
   registerLogRoutes(app, options.logger);
   registerSkillsRoutes(app, options.adapter);
+  registerMcpRoutes(app, options.adapter);
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);
   });
