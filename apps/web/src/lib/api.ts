@@ -122,4 +122,18 @@ export async function fetchSkills(params?: {
   return response.json();
 }
 
+export async function fetchSkillContent(path: string): Promise<string> {
+  const url = `/api/skills/read?path=${encodeURIComponent(path)}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch skill content: ${response.statusText}`);
+  }
+  const data = await response.json();
+  // The fs/readFile returns { dataBase64: "base64..." } - decode it
+  if (data.dataBase64) {
+    return atob(data.dataBase64);
+  }
+  return typeof data === "string" ? data : data.content ?? "";
+}
+
 export { subscribeThreadStream, type ThreadStreamSubscription };

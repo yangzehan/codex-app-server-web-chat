@@ -41,6 +41,7 @@ type SessionState = {
   skillsLoading: boolean;
   skillsError: string | null;
   fetchSkills(): Promise<void>;
+  fetchSkillContent(path: string): Promise<string>;
   hydrateThreadIndex(threadIndex: ThreadSummary[]): void;
   upsertThreadSummary(thread: ThreadSummary): void;
   setActiveThreadId(threadId: string | null): void;
@@ -81,6 +82,10 @@ export const createSessionStore = () =>
           skillsLoading: false,
         });
       }
+    },
+    async fetchSkillContent(path: string) {
+      const { fetchSkillContent: apiFetchSkillContent } = await import("../lib/api");
+      return apiFetchSkillContent(path);
     },
     hydrateThreadIndex(threadIndex) {
       set({ threadIndex });

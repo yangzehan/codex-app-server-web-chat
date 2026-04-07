@@ -21,8 +21,9 @@ import { useSessionStore } from "./store/session-store";
 import { LogPage } from "./components/log-page";
 import { SkillsMenu } from "./components/skills-menu";
 import { SkillsPage } from "./pages/skills-page";
+import { SkillDetailPage } from "./pages/skill-detail-page";
 
-type Route = { type: "home" } | { type: "logs" } | { type: "skills" };
+type Route = { type: "home" } | { type: "logs" } | { type: "skills" } | { type: "skillDetail"; skillName: string; cwd: string };
 
 const DEFAULT_RUNTIME: ThreadRuntimeState = {
   connection: "idle",
@@ -63,6 +64,10 @@ export default function App() {
     const path = window.location.pathname;
     if (path === "/logs") return { type: "logs" };
     if (path === "/skills") return { type: "skills" };
+    const skillsMatch = path.match(/^\/skills\/(.+)\/(.+)$/);
+    if (skillsMatch) {
+      return { type: "skillDetail", cwd: decodeURIComponent(skillsMatch[1]), skillName: decodeURIComponent(skillsMatch[2]) };
+    }
     return { type: "home" };
   });
 
@@ -75,7 +80,12 @@ export default function App() {
       } else if (path === "/skills") {
         setRoute({ type: "skills" });
       } else {
-        setRoute({ type: "home" });
+        const skillsMatch = path.match(/^\/skills\/(.+)\/(.+)$/);
+        if (skillsMatch) {
+          setRoute({ type: "skillDetail", cwd: decodeURIComponent(skillsMatch[1]), skillName: decodeURIComponent(skillsMatch[2]) });
+        } else {
+          setRoute({ type: "home" });
+        }
       }
     };
     window.addEventListener("popstate", handleRoute);
@@ -89,7 +99,12 @@ export default function App() {
     } else if (path === "/skills") {
       setRoute({ type: "skills" });
     } else {
-      setRoute({ type: "home" });
+      const skillsMatch = path.match(/^\/skills\/(.+)\/(.+)$/);
+      if (skillsMatch) {
+        setRoute({ type: "skillDetail", cwd: decodeURIComponent(skillsMatch[1]), skillName: decodeURIComponent(skillsMatch[2]) });
+      } else {
+        setRoute({ type: "home" });
+      }
     }
   };
 
@@ -100,6 +115,10 @@ export default function App() {
 
   if (route.type === "skills") {
     return <SkillsPage />;
+  }
+
+  if (route.type === "skillDetail") {
+    return <SkillDetailPage cwd={route.cwd} skillName={route.skillName} />;
   }
 
   const activeThread = activeThreadId ? threadDetails[activeThreadId] ?? null : null;

@@ -14,17 +14,26 @@ export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps)
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const skills = useSessionStore((state) => state.skills);
+  const skillsLoading = useSessionStore((state) => state.skillsLoading);
+  const fetchSkills = useSessionStore((state) => state.fetchSkills);
+
+  // Load skills on mount if not loaded yet
+  useEffect(() => {
+    if (skills.length === 0 && !skillsLoading) {
+      fetchSkills();
+    }
+  }, [skills.length, skillsLoading, fetchSkills]);
 
   useEffect(() => {
     if (value.startsWith("/") && value.length > 1) {
       setShowSkills(true);
-      setSelectedIndex(0);
     } else if (value === "/") {
       setShowSkills(true);
-      setSelectedIndex(0);
     } else {
       setShowSkills(false);
     }
+    // Reset selected index when value changes
+    setSelectedIndex(0);
   }, [value]);
 
   const getMatchingSkills = (): Skill[] => {

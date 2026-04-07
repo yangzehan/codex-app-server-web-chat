@@ -1,5 +1,8 @@
 export * from "./normalization";
 export * from "./protocol";
-export * from "./skills";
 export * from "./ui-events";
 export * from "./view-model";
+
+// Re-export skills types with explicit exports to avoid conflicts with protocol.ts
+import type { Skill, SkillCwdEntry, SkillsListResponse } from "./skills";
+export type { Skill, SkillCwdEntry, SkillsListResponse };

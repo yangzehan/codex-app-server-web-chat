@@ -8,6 +8,7 @@ export type SkillInterface = {
 export type Skill = {
   name: string;
   description?: string;
+  path?: string;
   interface?: SkillInterface;
 };
 

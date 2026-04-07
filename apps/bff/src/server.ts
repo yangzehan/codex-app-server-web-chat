@@ -18,11 +18,11 @@ type AppAdapter = {
   getBootstrap(): Promise<unknown>;
   listThreads(): Promise<unknown>;
   listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown>;
+  readSkillFile(path: string): Promise<unknown>;
   startThread(): Promise<unknown>;
   readThread(threadId: string): Promise<any>;
   startTurn(threadId: string, inputText: string): Promise<unknown>;
   respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void>;
-  listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown>;
 };
 
 type AppRouter = {
