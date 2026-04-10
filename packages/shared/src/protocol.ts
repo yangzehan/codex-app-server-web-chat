@@ -68,6 +68,12 @@ export type McpServerElicitationRequestParams =
   import("../../../exp/codex-app-server-scheam/v2/McpServerElicitationRequestParams").McpServerElicitationRequestParams;
 export type McpServerElicitationRequestResponse =
   import("../../../exp/codex-app-server-scheam/v2/McpServerElicitationRequestResponse").McpServerElicitationRequestResponse;
+export type GetAccountRateLimitsResponse =
+  import("../../../exp/codex-app-server-scheam/v2/GetAccountRateLimitsResponse").GetAccountRateLimitsResponse;
+export type RateLimitSnapshot =
+  import("../../../exp/codex-app-server-scheam/v2/RateLimitSnapshot").RateLimitSnapshot;
+export type RateLimitWindow =
+  import("../../../exp/codex-app-server-scheam/v2/RateLimitWindow").RateLimitWindow;
 export type ConfigReadResponse = import("../../../exp/codex-app-server-scheam/v2/ConfigReadResponse").ConfigReadResponse;
 export type ConfigRequirementsReadResponse =
   import("../../../exp/codex-app-server-scheam/v2/ConfigRequirementsReadResponse").ConfigRequirementsReadResponse;

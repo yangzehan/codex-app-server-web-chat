@@ -187,4 +187,9 @@ export async function fetchConfigRequirements(): Promise<unknown> {
   return response.json();
 }
 
+export async function fetchAccountRateLimits(): Promise<unknown> {
+  const response = await fetch("/api/account/rate-limits");
+  return response.json();
+}
+
 export { subscribeThreadStream, type ThreadStreamSubscription };

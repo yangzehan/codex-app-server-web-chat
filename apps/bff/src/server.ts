@@ -23,6 +23,7 @@ type AppAdapter = {
   readSkillFile(path: string): Promise<unknown>;
   configRead(): Promise<unknown>;
   configRequirementsRead(): Promise<unknown>;
+  getAccountRateLimits(): Promise<unknown>;
   startThread(): Promise<unknown>;
   readThread(threadId: string): Promise<any>;
   startTurn(threadId: string, inputText: string): Promise<unknown>;
@@ -62,6 +63,12 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   app.get("/api/config/requirements", async () => {
     return options.adapter.configRequirementsRead();
   });
+
+  // Account rate limits route
+  app.get("/api/account/rate-limits", async () => {
+    return options.adapter.getAccountRateLimits();
+  });
+
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);
   });
