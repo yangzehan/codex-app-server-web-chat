@@ -13,6 +13,7 @@ import { registerServerRequestRoutes } from "./routes/server-requests";
 import { registerLogRoutes } from "./routes/logs";
 import { registerSkillsRoutes } from "./routes/skills";
 import { registerMcpRoutes } from "./routes/mcp";
+import { registerCommandExecRoutes } from "./routes/command-exec";
 import { handleThreadStream } from "./routes/stream";
 
 type AppAdapter = {
@@ -29,6 +30,32 @@ type AppAdapter = {
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
   getAccountRateLimits(): Promise<unknown>;
+  commandExec(params: {
+    command: string[];
+    processId?: string | null;
+    tty?: boolean;
+    streamStdin?: boolean;
+    streamStdoutStderr?: boolean;
+    outputBytesCap?: number | null;
+    disableOutputCap?: boolean;
+    disableTimeout?: boolean;
+    timeoutMs?: number | null;
+    cwd?: string | null;
+    env?: Record<string, string | null> | null;
+    size?: { rows: number; cols: number } | null;
+  }): Promise<unknown>;
+  commandExecWrite(params: {
+    processId: string;
+    deltaBase64?: string | null;
+    closeStdin?: boolean;
+  }): Promise<unknown>;
+  commandExecTerminate(params: {
+    processId: string;
+  }): Promise<unknown>;
+  commandExecResize(params: {
+    processId: string;
+    size: { rows: number; cols: number };
+  }): Promise<unknown>;
 };
 
 type AppRouter = {
@@ -52,6 +79,7 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   registerLogRoutes(app, options.logger);
   registerSkillsRoutes(app, options.adapter);
   registerMcpRoutes(app, options.adapter);
+  registerCommandExecRoutes(app, options.adapter);
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);
   });
