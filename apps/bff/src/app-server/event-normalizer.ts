@@ -126,6 +126,20 @@ export class CodexEventNormalizer {
             requestId: params.requestId,
           },
         ];
+      case "thread/tokenUsage/updated":
+        return [
+          {
+            type: "token_usage_updated",
+            threadId: params.threadId,
+            turnId: params.turnId,
+            totalTokens: params.tokenUsage.total.totalTokens,
+            inputTokens: params.tokenUsage.total.inputTokens,
+            outputTokens: params.tokenUsage.total.outputTokens,
+            cachedInputTokens: params.tokenUsage.total.cachedInputTokens,
+            reasoningOutputTokens: params.tokenUsage.total.reasoningOutputTokens,
+            modelContextWindow: params.tokenUsage.modelContextWindow,
+          },
+        ];
       default:
         return [];
     }

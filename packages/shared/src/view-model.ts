@@ -114,6 +114,16 @@ export type ActivityCardModel =
   | {
       id: string;
       kind: "contextCompaction";
+    }
+  | {
+      id: string;
+      kind: "tokenUsage";
+      totalTokens: number;
+      inputTokens: number;
+      outputTokens: number;
+      cachedInputTokens: number;
+      reasoningOutputTokens: number;
+      modelContextWindow: number | null;
     };
 
 export type TurnBlockModel = {

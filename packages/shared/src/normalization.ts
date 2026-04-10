@@ -488,18 +488,22 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
         ],
       };
     }
-    case "config_warning": {
-      const warningCard: ActivityCardModel = {
-        id: `config-warning-${event.turnId}`,
-        kind: "configWarning",
-        message: event.message,
-        severity: event.severity,
+    case "token_usage_updated": {
+      const tokenCard: ActivityCardModel = {
+        id: `token-usage-${event.turnId}`,
+        kind: "tokenUsage",
+        totalTokens: event.totalTokens,
+        inputTokens: event.inputTokens,
+        outputTokens: event.outputTokens,
+        cachedInputTokens: event.cachedInputTokens,
+        reasoningOutputTokens: event.reasoningOutputTokens,
+        modelContextWindow: event.modelContextWindow,
       };
       return {
         ...currentThread,
         timeline: currentThread.timeline.map((turn) =>
           turn.turnId === event.turnId
-            ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, warningCard) }
+            ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, tokenCard) }
             : turn,
         ),
       };
