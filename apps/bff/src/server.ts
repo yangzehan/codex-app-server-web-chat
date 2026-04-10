@@ -28,6 +28,14 @@ type AppAdapter = {
   respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void>;
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
+  forkThread(params: {
+    threadId: string;
+    title?: string;
+    model?: string | null;
+    modelProvider?: string | null;
+    cwd?: string | null;
+    persistExtendedHistory?: boolean;
+  }): Promise<unknown>;
   getAccountRateLimits(): Promise<unknown>;
 };
 

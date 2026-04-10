@@ -133,6 +133,24 @@ export class CodexSessionAdapter {
     await this.client.request("thread/unarchive", { threadId });
   }
 
+  async forkThread(params: {
+    threadId: string;
+    title?: string;
+    model?: string | null;
+    modelProvider?: string | null;
+    cwd?: string | null;
+    persistExtendedHistory?: boolean;
+  }): Promise<unknown> {
+    return this.client.request("thread/fork", {
+      threadId: params.threadId,
+      title: params.title ?? null,
+      model: params.model ?? null,
+      modelProvider: params.modelProvider ?? null,
+      cwd: params.cwd ?? null,
+      persistExtendedHistory: params.persistExtendedHistory ?? true,
+    });
+  }
+
   async ensureResumed(threadId: string): Promise<void> {
     if (this.activeThreads.has(threadId)) {
       return;
