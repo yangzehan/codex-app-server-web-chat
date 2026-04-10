@@ -180,3 +180,110 @@ export async function fetchAccountRateLimits(): Promise<unknown> {
 }
 
 export { subscribeThreadStream, type ThreadStreamSubscription };
+
+// Command Execution
+export async function commandExec(params: {
+  command: string[];
+  processId?: string;
+  tty?: boolean;
+  cwd?: string;
+  size?: { rows: number; cols: number };
+}): Promise<unknown> {
+  const response = await fetch("/api/command/exec", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  return response.json();
+}
+
+export async function commandExecWrite(params: {
+  processId: string;
+  deltaBase64?: string;
+  closeStdin?: boolean;
+}): Promise<unknown> {
+  const response = await fetch("/api/command/exec/write", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  return response.json();
+}
+
+export async function commandExecTerminate(params: {
+  processId: string;
+}): Promise<unknown> {
+  const response = await fetch("/api/command/exec/terminate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  return response.json();
+}
+
+export async function commandExecResize(params: {
+  processId: string;
+  size: { rows: number; cols: number };
+}): Promise<unknown> {
+  const response = await fetch("/api/command/exec/resize", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  return response.json();
+}
+
+// Feedback
+export async function feedbackUpload(params: {
+  classification: string;
+  reason?: string;
+  threadId?: string;
+  includeLogs: boolean;
+  extraLogFiles?: string[];
+}): Promise<unknown> {
+  const response = await fetch("/api/feedback/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  return response.json();
+}
+
+// External Agent Config
+export async function externalAgentConfigDetect(params?: {
+  includeHome?: boolean;
+  cwds?: string[];
+}): Promise<unknown> {
+  const response = await fetch("/api/externalAgentConfig/detect", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params ?? {}),
+  });
+  return response.json();
+}
+
+export async function externalAgentConfigImport(params: {
+  migrationItems: Array<{
+    itemType: string;
+    description: string;
+    cwd: string | null;
+  }>;
+}): Promise<unknown> {
+  const response = await fetch("/api/externalAgentConfig/import", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  return response.json();
+}
+
+export async function gitDiffToRemote(params: {
+  cwd: string;
+}): Promise<unknown> {
+  const response = await fetch("/api/git/diffToRemote", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  return response.json();
+}
