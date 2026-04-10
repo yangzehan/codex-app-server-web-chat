@@ -6,6 +6,14 @@ import { FileChangeCard } from "./activity-cards/file-change-card";
 import { ErrorCard } from "./activity-cards/error-card";
 import { FallbackCard } from "./activity-cards/fallback-card";
 import { McpListCard } from "./activity-cards/mcp-list-card";
+import { McpToolCallCard } from "./activity-cards/mcp-tool-call-card";
+import { DynamicToolCallCard } from "./activity-cards/dynamic-tool-call-card";
+import { CollabAgentCard } from "./activity-cards/collab-agent-card";
+import { WebSearchCard } from "./activity-cards/web-search-card";
+import { ImageViewCard } from "./activity-cards/image-view-card";
+import { ImageGenerationCard } from "./activity-cards/image-generation-card";
+import { ReviewModeCard } from "./activity-cards/review-mode-card";
+import { ContextCompactionCard } from "./activity-cards/context-compaction-card";
 import { HookPromptCard } from "./activity-cards/hook-prompt-card";
 import { getActivityEyebrow, getActivityKindLabel, getThoughtHeading, getThoughtSummary } from "./activity-copy";
 
@@ -25,6 +33,23 @@ function renderCard(card: ActivityCardModel) {
       return <FallbackCard itemType={card.itemType} />;
     case "mcpList":
       return <McpListCard mcps={card.mcps} />;
+    case "mcpToolCall":
+      return <McpToolCallCard {...card} />;
+    case "dynamicToolCall":
+      return <DynamicToolCallCard {...card} />;
+    case "collabAgentToolCall":
+      return <CollabAgentCard {...card} />;
+    case "webSearch":
+      return <WebSearchCard {...card} />;
+    case "imageView":
+      return <ImageViewCard {...card} />;
+    case "imageGeneration":
+      return <ImageGenerationCard {...card} />;
+    case "enteredReviewMode":
+    case "exitedReviewMode":
+      return <ReviewModeCard kind={card.kind} review={card.review} />;
+    case "contextCompaction":
+      return <ContextCompactionCard />;
     case "hookPrompt":
       return <HookPromptCard fragments={card.fragments} />;
   }
