@@ -2676,3 +2676,50 @@ textarea {
   background: rgba(255, 255, 255, 0.1);
   color: var(--text);
 }
+
+
+/* MCP Tool Call Card Styles */
+.activity-card__mcp-tool-call {
+  background: var(--surface-secondary);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.mcp-tool-call__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.mcp-tool-call__icon {
+  font-size: 14px;
+}
+
+.mcp-tool-call__server {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.mcp-tool-call__divider {
+  color: var(--text-muted);
+}
+
+.mcp-tool-call__tool {
+  font-family: ui-monospace, monospace;
+  color: var(--accent);
+}
+
+.mcp-tool-call__status {
+  margin-left: auto;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.mcp-tool-call__duration {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: ui-monospace, monospace;
+}

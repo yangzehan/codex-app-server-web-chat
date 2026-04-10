@@ -91,6 +91,18 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         status: item.status,
         changes: item.changes,
       };
+    case "mcpToolCall":
+      return {
+        id: item.id,
+        kind: "mcpToolCall",
+        server: item.server,
+        tool: item.tool,
+        status: item.status,
+        arguments: JSON.stringify(item.arguments),
+        result: item.result ? JSON.stringify(item.result) : null,
+        error: item.error ?? null,
+        durationMs: item.durationMs,
+      };
     default:
       return {
         id: item.id,
