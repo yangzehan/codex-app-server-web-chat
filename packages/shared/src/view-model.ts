@@ -134,6 +134,11 @@ export type ActivityCardModel =
       handlerType: string;
       status: "started" | "completed" | "failed";
       durationMs: number | null;
+    }
+  | {
+      id: string;
+      kind: "turnDiff";
+      diff: string;
     };
 
 export type TurnBlockModel = {

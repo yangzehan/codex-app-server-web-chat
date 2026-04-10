@@ -174,6 +174,15 @@ export class CodexEventNormalizer {
             stdin: params.stdin,
           },
         ];
+      case "turn/diff/updated":
+        return [
+          {
+            type: "turn_diff_updated",
+            threadId: params.threadId,
+            turnId: params.turnId,
+            diff: params.diff,
+          },
+        ];
       default:
         return [];
     }

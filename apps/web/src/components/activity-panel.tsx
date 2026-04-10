@@ -17,6 +17,7 @@ import { ContextCompactionCard } from "./activity-cards/context-compaction-card"
 import { HookPromptCard } from "./activity-cards/hook-prompt-card";
 import { HookEventCard } from "./activity-cards/hook-event-card";
 import { TokenUsageCard } from "./activity-cards/token-usage-card";
+import { TurnDiffCard } from "./activity-cards/turn-diff-card";
 import { getActivityEyebrow, getActivityKindLabel, getThoughtHeading, getThoughtSummary } from "./activity-copy";
 
 function renderCard(card: ActivityCardModel) {
@@ -58,6 +59,8 @@ function renderCard(card: ActivityCardModel) {
       return <TokenUsageCard card={card} />;
     case "hookEvent":
       return <HookEventCard card={card} />;
+    case "turnDiff":
+      return <TurnDiffCard card={card} />;
   }
 }
 

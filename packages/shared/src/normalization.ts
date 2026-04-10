@@ -563,5 +563,20 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
         ),
       };
     }
+    case "turn_diff_updated": {
+      const diffCard: ActivityCardModel = {
+        id: `turn-diff-${event.turnId}`,
+        kind: "turnDiff",
+        diff: event.diff,
+      };
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn) =>
+          turn.turnId === event.turnId
+            ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, diffCard) }
+            : turn,
+        ),
+      };
+    }
   }
 }
