@@ -7,6 +7,14 @@ type ThreadsAdapter = {
   readThread(threadId: string): Promise<{ thread: any }>;
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
+  forkThread(params: {
+    threadId: string;
+    title?: string;
+    model?: string | null;
+    modelProvider?: string | null;
+    cwd?: string | null;
+    persistExtendedHistory?: boolean;
+  }): Promise<unknown>;
 };
 
 export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapter): void {
@@ -33,5 +41,28 @@ export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapt
   app.post<{ Params: { threadId: string } }>("/api/threads/:threadId/unarchive", async (request) => {
     await adapter.unarchiveThread(request.params.threadId);
     return { success: true };
+  });
+
+  app.post<{
+    Params: { threadId: string };
+    Body: {
+      title?: string;
+      model?: string;
+      modelProvider?: string;
+      cwd?: string;
+      persistExtendedHistory?: boolean;
+    };
+  }>("/api/threads/:threadId/fork", async (request, reply) => {
+    const { threadId } = request.params;
+    const { title, model, modelProvider, cwd, persistExtendedHistory } = request.body;
+
+    return adapter.forkThread({
+      threadId,
+      title,
+      model: model ?? null,
+      modelProvider: modelProvider ?? null,
+      cwd: cwd ?? null,
+      persistExtendedHistory: persistExtendedHistory ?? true,
+    });
   });
 }
