@@ -68,6 +68,9 @@ export type McpServerElicitationRequestParams =
   import("../../../exp/codex-app-server-scheam/v2/McpServerElicitationRequestParams").McpServerElicitationRequestParams;
 export type McpServerElicitationRequestResponse =
   import("../../../exp/codex-app-server-scheam/v2/McpServerElicitationRequestResponse").McpServerElicitationRequestResponse;
+export type ConfigReadResponse = import("../../../exp/codex-app-server-scheam/v2/ConfigReadResponse").ConfigReadResponse;
+export type ConfigRequirementsReadResponse =
+  import("../../../exp/codex-app-server-scheam/v2/ConfigRequirementsReadResponse").ConfigRequirementsReadResponse;
 export type SkillMetadata = import("../../../exp/codex-app-server-scheam/v2/SkillMetadata").SkillMetadata;
 export type SkillsListParams = import("../../../exp/codex-app-server-scheam/v2/SkillsListParams").SkillsListParams;
 export type SkillsListResponse = import("../../../exp/codex-app-server-scheam/v2/SkillsListResponse").SkillsListResponse;

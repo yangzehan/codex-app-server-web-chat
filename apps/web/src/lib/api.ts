@@ -171,4 +171,20 @@ export async function fetchMcpList(): Promise<McpServerStatus[]> {
   return Array.isArray(data) ? data : (data.data ?? []);
 }
 
+export async function fetchConfig(): Promise<unknown> {
+  const response = await fetch("/api/config");
+  if (!response.ok) {
+    throw new Error(`Failed to fetch config: ${response.statusText}`);
+  }
+  return response.json();
+}
+
+export async function fetchConfigRequirements(): Promise<unknown> {
+  const response = await fetch("/api/config/requirements");
+  if (!response.ok) {
+    throw new Error(`Failed to fetch config requirements: ${response.statusText}`);
+  }
+  return response.json();
+}
+
 export { subscribeThreadStream, type ThreadStreamSubscription };

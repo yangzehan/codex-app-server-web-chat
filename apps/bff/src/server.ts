@@ -21,6 +21,8 @@ type AppAdapter = {
   listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown>;
   listMcpServers(): Promise<unknown>;
   readSkillFile(path: string): Promise<unknown>;
+  configRead(): Promise<unknown>;
+  configRequirementsRead(): Promise<unknown>;
   startThread(): Promise<unknown>;
   readThread(threadId: string): Promise<any>;
   startTurn(threadId: string, inputText: string): Promise<unknown>;
@@ -51,6 +53,15 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   registerLogRoutes(app, options.logger);
   registerSkillsRoutes(app, options.adapter);
   registerMcpRoutes(app, options.adapter);
+
+  // Config routes
+  app.get("/api/config", async () => {
+    return options.adapter.configRead();
+  });
+
+  app.get("/api/config/requirements", async () => {
+    return options.adapter.configRequirementsRead();
+  });
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);
   });

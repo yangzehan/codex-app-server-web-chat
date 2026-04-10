@@ -105,6 +105,14 @@ export class CodexSessionAdapter {
     return this.client.request("mcpServerStatus/list", {});
   }
 
+  async configRead(): Promise<unknown> {
+    return this.client.request("config/read", {});
+  }
+
+  async configRequirementsRead(): Promise<unknown> {
+    return this.client.request("configRequirements/read", {});
+  }
+
   async readSkillFile(path: string): Promise<unknown> {
     return this.client.request("fs/readFile", { path, encoding: "utf-8" });
   }
