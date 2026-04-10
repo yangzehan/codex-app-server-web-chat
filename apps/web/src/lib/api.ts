@@ -55,9 +55,28 @@ export async function fetchBootstrap(): Promise<BootstrapPayload> {
   return handleResponse(await fetch(`${API_BASE}/session/bootstrap`));
 }
 
-export async function fetchThreads(): Promise<ThreadSummary[]> {
-  const response = await handleResponse<ThreadListResponse>(await fetch(`${API_BASE}/threads`));
+export async function fetchThreads(options?: { archived?: boolean }): Promise<ThreadSummary[]> {
+  const params = new URLSearchParams();
+  if (options?.archived !== undefined) {
+    params.set("archived", String(options.archived));
+  }
+  const query = params.toString() ? `?${params.toString()}` : "";
+  const response = await handleResponse<ThreadListResponse>(await fetch(`${API_BASE}/threads${query}`));
   return response.data.map(toThreadSummary);
+}
+
+export async function archiveThread(threadId: string): Promise<void> {
+  const response = await fetch(`${API_BASE}/threads/${encodeURIComponent(threadId)}/archive`, { method: "POST" });
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+}
+
+export async function unarchiveThread(threadId: string): Promise<void> {
+  const response = await fetch(`${API_BASE}/threads/${encodeURIComponent(threadId)}/unarchive`, { method: "POST" });
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
 }
 
 export async function createThread(): Promise<ThreadSummary> {
@@ -82,6 +101,12 @@ export async function startTurn(threadId: string, inputText: string): Promise<{ 
     turnId: response.turn.id,
     userText: inputText,
   };
+}
+
+export async function abortTurn(threadId: string): Promise<void> {
+  await fetch(`${API_BASE}/threads/${encodeURIComponent(threadId)}/abort`, {
+    method: "POST",
+  });
 }
 
 export async function respondToServerRequest(

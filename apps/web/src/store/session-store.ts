@@ -8,6 +8,7 @@ import {
 } from "@codex-app-server-webchat/shared";
 import { create } from "zustand";
 import type { ThreadSummary } from "../lib/api";
+import { archiveThread as apiArchiveThread, unarchiveThread as apiUnarchiveThread } from "../lib/api";
 
 function createDefaultRuntime(): ThreadRuntimeState {
   return {
@@ -31,6 +32,7 @@ function createEmptyThread(threadId: string): ThreadViewModel {
 
 type SessionState = {
   threadIndex: ThreadSummary[];
+  archivedThreads: ThreadSummary[];
   activeThreadId: string | null;
   threadDetails: Record<string, ThreadViewModel>;
   composerText: string;
@@ -48,6 +50,7 @@ type SessionState = {
   mcpsError: string | null;
   fetchMcps(): Promise<void>;
   hydrateThreadIndex(threadIndex: ThreadSummary[]): void;
+  hydrateArchivedThreadIndex(threads: ThreadSummary[]): void;
   upsertThreadSummary(thread: ThreadSummary): void;
   setActiveThreadId(threadId: string | null): void;
   setThreadDetail(threadId: string, thread: ThreadViewModel): void;
@@ -59,11 +62,15 @@ type SessionState = {
   setLoadingThreads(value: boolean): void;
   setLoadingThread(value: boolean): void;
   setSubmitting(value: boolean): void;
+  abortTurn(): Promise<void>;
+  archiveThread(threadId: string): Promise<void>;
+  unarchiveThread(threadId: string): Promise<void>;
 };
 
 export const createSessionStore = () =>
-  create<SessionState>((set) => ({
+  create<SessionState>((set, get) => ({
     threadIndex: [],
+    archivedThreads: [],
     activeThreadId: null,
     threadDetails: {},
     composerText: "",
@@ -110,6 +117,9 @@ export const createSessionStore = () =>
     },
     hydrateThreadIndex(threadIndex) {
       set({ threadIndex });
+    },
+    hydrateArchivedThreadIndex(threads) {
+      set({ archivedThreads: threads });
     },
     upsertThreadSummary(thread) {
       set((state) => {
@@ -185,6 +195,57 @@ export const createSessionStore = () =>
     },
     setSubmitting(value) {
       set({ isSubmitting: value });
+    },
+    abortTurn: async () => {
+      const { abortTurn: apiAbortTurn } = await import("../lib/api");
+      const threadId = get().activeThreadId;
+      if (!threadId) return;
+      try {
+        await apiAbortTurn(threadId);
+      } catch {
+        // Ignore abort errors - the turn may have already completed
+      }
+      // Update runtime state to idle so UI resets immediately
+      const state = get();
+      const thread = state.threadDetails[threadId];
+      if (thread) {
+        set({
+          isSubmitting: false,
+          threadDetails: {
+            ...state.threadDetails,
+            [threadId]: {
+              ...thread,
+              runtime: {
+                ...thread.runtime,
+                turnState: "idle",
+              },
+            },
+          },
+        });
+      } else {
+        set({ isSubmitting: false });
+      }
+    },
+    archiveThread: async (threadId: string) => {
+      await apiArchiveThread(threadId);
+      // Remove from thread index
+      set((state) => ({
+        threadIndex: state.threadIndex.filter((t) => t.threadId !== threadId),
+        // If archiving the active thread, clear it
+        activeThreadId: state.activeThreadId === threadId ? null : state.activeThreadId,
+      }));
+    },
+    unarchiveThread: async (threadId: string) => {
+      await apiUnarchiveThread(threadId);
+      // Remove from archived threads and add back to thread index
+      set((state) => {
+        const thread = state.archivedThreads.find((t) => t.threadId === threadId);
+        if (!thread) return state;
+        return {
+          archivedThreads: state.archivedThreads.filter((t) => t.threadId !== threadId),
+          threadIndex: [thread, ...state.threadIndex],
+        };
+      });
     },
   }));
 

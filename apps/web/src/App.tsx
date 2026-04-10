@@ -21,6 +21,7 @@ import { useSessionStore } from "./store/session-store";
 import { LogPage } from "./components/log-page";
 import { SkillsMenu } from "./components/skills-menu";
 import { McpMenu } from "./components/mcp-menu";
+import { ArchiveMenu } from "./components/archive-menu";
 import { SkillsPage } from "./pages/skills-page";
 import { SkillDetailPage } from "./pages/skill-detail-page";
 import { McpPage } from "./pages/mcp-page";
@@ -59,6 +60,11 @@ export default function App() {
   const setLoadingThreads = useSessionStore((state) => state.setLoadingThreads);
   const setLoadingThread = useSessionStore((state) => state.setLoadingThread);
   const setSubmitting = useSessionStore((state) => state.setSubmitting);
+  const abortTurn = useSessionStore((state) => state.abortTurn);
+  const archiveThread = useSessionStore((state) => state.archiveThread);
+  const unarchiveThread = useSessionStore((state) => state.unarchiveThread);
+  const archivedThreads = useSessionStore((state) => state.archivedThreads);
+  const hydrateArchivedThreadIndex = useSessionStore((state) => state.hydrateArchivedThreadIndex);
   const streamRef = useRef<ThreadStreamSubscription | null>(null);
   const [chatLayout, setChatLayout] = useState<ChatStageLayout>("centered");
   const [reconnectVersion, setReconnectVersion] = useState(0);
@@ -153,13 +159,14 @@ export default function App() {
 
     setLoadingThreads(true);
     fetchBootstrap()
-      .then(() => fetchThreads())
-      .then((threads) => {
+      .then(() => Promise.all([fetchThreads(), fetchThreads({ archived: true })]))
+      .then(([threads, archived]) => {
         if (cancelled) {
           return;
         }
         startTransition(() => {
           hydrateThreadIndex(threads);
+          hydrateArchivedThreadIndex(archived);
         });
       })
       .catch((error) => {
@@ -176,7 +183,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [hydrateThreadIndex, setLastError, setLoadingThreads]);
+  }, [hydrateThreadIndex, hydrateArchivedThreadIndex, setLastError, setLoadingThreads]);
 
   useEffect(() => {
     streamRef.current?.close();
@@ -352,6 +359,7 @@ export default function App() {
         isLoading={isLoadingThreads}
         onCreateThread={handleCreateThread}
         onSelectThread={handleSelectThread}
+        onArchiveThread={archiveThread}
       />
       <main className="main-panel" data-shell-layout="sticky-composer" data-shell-primitive="flex-column">
         <header className="main-panel__header">
@@ -362,6 +370,11 @@ export default function App() {
           <div className="header-actions">
             <McpMenu onNavigate={navigate} />
             <SkillsMenu onNavigate={navigate} />
+            <ArchiveMenu
+              archivedThreads={archivedThreads}
+              isLoading={isLoadingThreads}
+              onUnarchive={unarchiveThread}
+            />
           </div>
           <p className="main-panel__meta">
             {activeThread ? `${activeThread.timeline.length} turn${activeThread.timeline.length === 1 ? "" : "s"}` : "Threaded assistant workspace"}
@@ -401,8 +414,10 @@ export default function App() {
           <Composer
             value={composerText}
             disabled={isSubmitting}
+            isStreaming={activeRuntime.turnState === "running"}
             onChange={updateComposerText}
             onSubmit={handleSubmit}
+            onAbort={abortTurn}
           />
         </div>
       </main>

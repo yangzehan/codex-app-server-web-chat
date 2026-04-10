@@ -26,6 +26,8 @@ type AppAdapter = {
   startTurn(threadId: string, inputText: string): Promise<unknown>;
   abortTurn(threadId: string): Promise<unknown>;
   respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void>;
+  archiveThread(threadId: string): Promise<void>;
+  unarchiveThread(threadId: string): Promise<void>;
 };
 
 type AppRouter = {

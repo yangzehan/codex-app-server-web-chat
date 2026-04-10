@@ -2,7 +2,12 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["vite/client", "vitest/globals"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@codex-app-server-webchat/shared": ["../../packages/shared/src/index.ts"],
+      "@codex-app-server-webchat/shared/*": ["../../packages/shared/src/*"]
+    }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "src/test/**/*.ts"],
   "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]

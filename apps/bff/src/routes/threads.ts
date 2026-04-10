@@ -2,14 +2,18 @@ import { projectThreadHistory } from "@codex-app-server-webchat/shared";
 import type { FastifyInstance } from "fastify";
 
 type ThreadsAdapter = {
-  listThreads(): Promise<unknown>;
+  listThreads(params?: { archived?: boolean | null }): Promise<unknown>;
   startThread(): Promise<unknown>;
   readThread(threadId: string): Promise<{ thread: any }>;
+  archiveThread(threadId: string): Promise<void>;
+  unarchiveThread(threadId: string): Promise<void>;
 };
 
 export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapter): void {
-  app.get("/api/threads", async () => {
-    return adapter.listThreads();
+  app.get<{ Querystring: { archived?: string } }>("/api/threads", async (request) => {
+    const archivedStr = request.query.archived;
+    const archived = archivedStr === "true" ? true : archivedStr === "false" ? false : undefined;
+    return adapter.listThreads({ archived });
   });
 
   app.post("/api/threads", async () => {
@@ -19,5 +23,15 @@ export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapt
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId", async (request) => {
     const result = await adapter.readThread(request.params.threadId);
     return projectThreadHistory(result.thread);
+  });
+
+  app.post<{ Params: { threadId: string } }>("/api/threads/:threadId/archive", async (request) => {
+    await adapter.archiveThread(request.params.threadId);
+    return { success: true };
+  });
+
+  app.post<{ Params: { threadId: string } }>("/api/threads/:threadId/unarchive", async (request) => {
+    await adapter.unarchiveThread(request.params.threadId);
+    return { success: true };
   });
 }

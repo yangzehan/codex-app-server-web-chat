@@ -6,11 +6,13 @@ import { filterCommands, type Command } from "../lib/commands";
 type ComposerProps = {
   value: string;
   disabled: boolean;
+  isStreaming: boolean;
   onChange(value: string): void;
   onSubmit(): void;
+  onAbort(): void;
 };
 
-export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps) {
+export function Composer({ value, disabled, isStreaming, onChange, onSubmit, onAbort }: ComposerProps) {
   const [showSkills, setShowSkills] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -59,6 +61,12 @@ export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps)
   const totalItems = matchingCommands.length + matchingSkills.length;
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    // ESC 键 - 终止正在进行的流式输出
+    if (event.key === "Escape" && isStreaming) {
+      event.preventDefault();
+      onAbort();
+      return;
+    }
     // Tab 键处理 - 选中第一个匹配项
     if (event.key === "Tab" && showSkills && totalItems > 0) {
       event.preventDefault();
@@ -149,16 +157,28 @@ export function Composer({ value, disabled, onChange, onSubmit }: ComposerProps)
       />
       <div className="composer__footer">
         <p className="composer__hint">
-          Enter to send. Shift + Enter for a new line. Type / for skills.
+          {isStreaming
+            ? "Press ESC or click Stop to cancel"
+            : "Enter to send. Shift + Enter for a new line. Type / for skills."}
         </p>
-        <button
-          className="composer__submit"
-          type="button"
-          disabled={disabled || !value.trim()}
-          onClick={onSubmit}
-        >
-          Send
-        </button>
+        {isStreaming ? (
+          <button
+            className="composer__submit composer__submit--stop"
+            type="button"
+            onClick={onAbort}
+          >
+            Stop
+          </button>
+        ) : (
+          <button
+            className="composer__submit"
+            type="button"
+            disabled={disabled || !value.trim()}
+            onClick={onSubmit}
+          >
+            Send
+          </button>
+        )}
       </div>
     </div>
   );

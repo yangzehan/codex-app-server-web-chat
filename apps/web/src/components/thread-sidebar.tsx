@@ -1,3 +1,4 @@
+import { useState, useRef, useEffect } from "react";
 import type { ThreadSummary } from "../lib/api";
 
 type ThreadSidebarProps = {
@@ -6,6 +7,7 @@ type ThreadSidebarProps = {
   isLoading: boolean;
   onCreateThread(): void;
   onSelectThread(threadId: string): void;
+  onArchiveThread(threadId: string): void;
 };
 
 export function ThreadSidebar({
@@ -14,6 +16,7 @@ export function ThreadSidebar({
   isLoading,
   onCreateThread,
   onSelectThread,
+  onArchiveThread,
 }: ThreadSidebarProps) {
   return (
     <aside className="thread-sidebar">
@@ -33,20 +36,82 @@ export function ThreadSidebar({
           <div className="thread-sidebar__empty">No threads yet.</div>
         ) : (
           threads.map((thread) => (
-            <button
+            <ThreadRow
               key={thread.threadId}
-              className={`thread-sidebar__row ${
-                thread.threadId === activeThreadId ? "thread-sidebar__row--active" : ""
-              }`}
-              type="button"
-              onClick={() => onSelectThread(thread.threadId)}
-            >
-              <span className="thread-sidebar__row-title">{thread.title ?? thread.threadId}</span>
-              <span className="thread-sidebar__row-preview">{thread.preview || "No preview yet"}</span>
-            </button>
+              thread={thread}
+              isActive={thread.threadId === activeThreadId}
+              onSelect={() => onSelectThread(thread.threadId)}
+              onArchive={() => onArchiveThread(thread.threadId)}
+            />
           ))
         )}
       </div>
     </aside>
+  );
+}
+
+type ThreadRowProps = {
+  thread: ThreadSummary;
+  isActive: boolean;
+  onSelect(): void;
+  onArchive(): void;
+};
+
+function ThreadRow({ thread, isActive, onSelect, onArchive }: ThreadRowProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handleClickOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [menuOpen]);
+
+  return (
+    <div className={`thread-sidebar__row ${isActive ? "thread-sidebar__row--active" : ""}`}>
+      <button
+        className="thread-sidebar__row-main"
+        type="button"
+        onClick={onSelect}
+      >
+        <span className="thread-sidebar__row-title">{thread.title ?? thread.threadId}</span>
+        <span className="thread-sidebar__row-preview">{thread.preview || "No preview yet"}</span>
+      </button>
+      <div className="thread-sidebar__row-menu" ref={menuRef}>
+        <button
+          className="thread-sidebar__row-menu-button"
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenuOpen(!menuOpen);
+          }}
+          aria-label="Thread options"
+        >
+          ⋮
+        </button>
+        {menuOpen && (
+          <div className="thread-sidebar__row-dropdown">
+            <button
+              className="thread-sidebar__row-dropdown-item thread-sidebar__row-dropdown-item--destructive"
+              type="button"
+              onClick={() => {
+                onArchive();
+                setMenuOpen(false);
+              }}
+            >
+              Archive thread
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useSessionStore } from "../store/session-store";
-import type { Skill, SkillCwdEntry } from "@codex-app-server-webch  at/shared";
+import type { Skill, SkillCwdEntry } from "@codex-app-server-webchat/shared";
 
 export function SkillsPage() {
   const skills = useSessionStore((state) => state.skills);

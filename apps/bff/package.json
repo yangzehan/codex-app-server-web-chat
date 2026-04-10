@@ -10,6 +10,10 @@
   },
   "dependencies": {
     "@codex-app-server-webchat/shared": "0.0.0",
+    "better-sqlite3": "^12.8.0",
     "fastify": "^5.8.4"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13"
   }
 }

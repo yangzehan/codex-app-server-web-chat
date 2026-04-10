@@ -70,6 +70,14 @@ React + Vite application using Zustand for state management:
 - `src/store/session-store.ts` - main session state
 - `src/components/chat-timeline.tsx` - renders the message timeline with activity cards
 - `src/components/activity-cards/*.tsx` - plan, reasoning, command, file-change, error, fallback cards
+- `src/components/skills-modal.tsx` - skills quick-access modal
+- `src/components/skills-menu.tsx` - skills menu in composer
+- `src/components/mcp-modal.tsx` - MCP quick-access modal
+- `src/components/mcp-menu.tsx` - MCP menu in composer
+- `src/pages/skills-page.tsx` - skills market listing page
+- `src/pages/skill-detail-page.tsx` - individual skill detail page
+- `src/pages/mcp-page.tsx` - MCP server listing page
+- `src/pages/mcp-detail-page.tsx` - individual MCP server detail page
 - `src/lib/sse.ts` - SSE client for live event streaming
 - `src/lib/api.ts` - HTTP API client
 
@@ -108,6 +116,15 @@ The BFF exposes:
 - Sending `/mcp` displays MCP server list as activity card
 - MCP page at `/mcp` with search and card grid
 - MCP detail page at `/mcp/:serverName` shows tools/resources
+
+## Skills Integration (Phase 2)
+
+- `GET /api/skills` - list available skills from app-server
+- `GET /api/skills/read?path=<filepath>` - read skill file content
+- `GET /api/skills/file?path=<filepath>` - serve skill icon files
+- `/skills` command in composer opens skills modal
+  - Skills page at `/skills` with search and card grid
+- Skill detail page at `/skills/:cwd/:name` shows skill metadata
 
 ## Development Workflow
 

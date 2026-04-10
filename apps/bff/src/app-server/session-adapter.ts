@@ -93,8 +93,8 @@ export class CodexSessionAdapter {
     return this.initializePromise;
   }
 
-  async listThreads(): Promise<unknown> {
-    return this.client.request("thread/list", {});
+  async listThreads(params?: { archived?: boolean }): Promise<unknown> {
+    return this.client.request("thread/list", { archived: params?.archived ?? null });
   }
 
   async listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown> {
@@ -123,6 +123,14 @@ export class CodexSessionAdapter {
     });
     this.activeThreads.add(response.thread.id);
     return response;
+  }
+
+  async archiveThread(threadId: string): Promise<void> {
+    await this.client.request("thread/archive", { threadId });
+  }
+
+  async unarchiveThread(threadId: string): Promise<void> {
+    await this.client.request("thread/unarchive", { threadId });
   }
 
   async ensureResumed(threadId: string): Promise<void> {
