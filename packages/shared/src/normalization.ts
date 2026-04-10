@@ -440,6 +440,23 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
           },
         },
       };
+    case "model_rerouted": {
+      const reroutedCard: ActivityCardModel = {
+        id: `model-rerouted-${event.turnId}`,
+        kind: "modelRerouted",
+        fromModel: event.fromModel,
+        toModel: event.toModel,
+        reason: event.reason,
+      };
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn) =>
+          turn.turnId === event.turnId
+            ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, reroutedCard) }
+            : turn,
+        ),
+      };
+    }
     case "mcp_list": {
       const mcpCard: ActivityCardModel = {
         id: "mcp-list",

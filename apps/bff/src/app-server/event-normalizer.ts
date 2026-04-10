@@ -118,6 +118,15 @@ export class CodexEventNormalizer {
             message: params.error.message,
           },
         ];
+      case "model/rerouted":
+        return [{
+          type: "model_rerouted",
+          threadId: params.threadId,
+          turnId: params.turnId,
+          fromModel: params.fromModel,
+          toModel: params.toModel,
+          reason: params.reason,
+        }];
       case "serverRequest/resolved":
         return [
           {

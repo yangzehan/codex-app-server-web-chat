@@ -98,6 +98,13 @@ export type ActivityCardModel =
     }
   | {
       id: string;
+      kind: "modelRerouted";
+      fromModel: string;
+      toModel: string;
+      reason: string;
+    }
+  | {
+      id: string;
       kind: "enteredReviewMode";
       review: string;
     }

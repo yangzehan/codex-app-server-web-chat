@@ -846,6 +846,60 @@ textarea {
   cursor: pointer;
 }
 
+
+.activity-card__model-rerouted {
+  background: var(--surface-secondary);
+  border-radius: 8px;
+  padding: 12px;
+  border-left: 3px solid var(--accent);
+}
+
+.model-rerouted__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.model-rerouted__icon {
+  font-size: 14px;
+}
+
+.model-rerouted__label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.model-rerouted__models {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.model-rerouted__from {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.model-rerouted__arrow {
+  color: var(--text-muted);
+}
+
+.model-rerouted__to {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.model-rerouted__reason {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
 @media (max-width: 1180px) {
   .chat-stage[data-layout="edge-rail"] {
     grid-template-columns: minmax(0, 1fr);

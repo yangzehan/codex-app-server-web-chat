@@ -6,6 +6,7 @@ import { FileChangeCard } from "./activity-cards/file-change-card";
 import { ErrorCard } from "./activity-cards/error-card";
 import { FallbackCard } from "./activity-cards/fallback-card";
 import { McpListCard } from "./activity-cards/mcp-list-card";
+import { ModelReroutedCard } from "./activity-cards/model-rerouted-card";
 import { getActivityEyebrow, getActivityKindLabel, getThoughtHeading, getThoughtSummary } from "./activity-copy";
 
 function renderCard(card: ActivityCardModel) {
@@ -24,6 +25,8 @@ function renderCard(card: ActivityCardModel) {
       return <FallbackCard itemType={card.itemType} />;
     case "mcpList":
       return <McpListCard mcps={card.mcps} />;
+    case "modelRerouted":
+      return <ModelReroutedCard fromModel={card.fromModel} toModel={card.toModel} reason={card.reason} />;
   }
 }
 
