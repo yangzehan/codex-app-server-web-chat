@@ -79,4 +79,7 @@ export type DynamicToolCallStatus =
 export type CollabAgentTool = import("../../../exp/codex-app-server-scheam/v2/CollabAgentTool").CollabAgentTool;
 export type CollabAgentToolCallStatus =
   import("../../../exp/codex-app-server-scheam/v2/CollabAgentToolCallStatus").CollabAgentToolCallStatus;
-  import("../../../exp/codex-app-server-scheam/v2/DynamicToolCallStatus").DynamicToolCallStatus;
+export type GetAccountRateLimitsResponse =
+  import("../../../exp/codex-app-server-scheam/v2/GetAccountRateLimitsResponse").GetAccountRateLimitsResponse;
+export type RateLimitSnapshot = import("../../../exp/codex-app-server-scheam/v2/RateLimitSnapshot").RateLimitSnapshot;
+export type RateLimitWindow = import("../../../exp/codex-app-server-scheam/v2/RateLimitWindow").RateLimitWindow;

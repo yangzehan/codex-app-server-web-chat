@@ -201,6 +201,10 @@ export class CodexSessionAdapter {
     });
   }
 
+  async getAccountRateLimits(): Promise<unknown> {
+    return this.client.request("account/rateLimits/read", {});
+  }
+
   private handleServerRequest(message: unknown): void {
     if (!message || typeof message !== "object") {
       return;

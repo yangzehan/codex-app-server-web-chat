@@ -171,4 +171,12 @@ export async function fetchMcpList(): Promise<McpServerStatus[]> {
   return Array.isArray(data) ? data : (data.data ?? []);
 }
 
+export async function fetchAccountRateLimits(): Promise<unknown> {
+  const response = await fetch("/api/account/rate-limits");
+  if (!response.ok) {
+    throw new Error(`Failed to fetch rate limits: ${response.statusText}`);
+  }
+  return response.json();
+}
+
 export { subscribeThreadStream, type ThreadStreamSubscription };
