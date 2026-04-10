@@ -118,7 +118,7 @@ function projectTurn(turn: Thread["turns"][number]): TurnBlockModel {
     .map((item) => userInputToText(item))
     .filter(Boolean)
     .join("\n");
-  const assistantText = turn.items
+  const rawAssistantText = turn.items
     .filter((item): item is Extract<ThreadItem, { type: "agentMessage" }> => item.type === "agentMessage")
     .map((item) => item.text)
     .join("\n");
@@ -130,6 +130,13 @@ function projectTurn(turn: Thread["turns"][number]): TurnBlockModel {
   if (errorCard !== null) {
     activityCards.push(errorCard);
   }
+
+  // Filter reasoning content from assistantText when reasoning cards exist
+  // The app-server sends reasoning via agentMessage/delta AND reasoning/* events
+  const hasReasoningCards = activityCards.some((card) => card.kind === "reasoning");
+  const assistantText = hasReasoningCards
+    ? filterReasoningFromAssistantText(activityCards, rawAssistantText)
+    : rawAssistantText;
 
   return {
     turnId: turn.id,
