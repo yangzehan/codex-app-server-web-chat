@@ -302,4 +302,28 @@ describe("CodexEventNormalizer", () => {
       },
     ]);
   });
+
+  describe("deprecation/notice notification", () => {
+    it("should normalize to deprecation_notice event", () => {
+      const normalizer = new CodexEventNormalizer();
+      const notification = {
+        method: "deprecation/notice",
+        params: {
+          threadId: "thread-1",
+          summary: "Using legacy model parameter",
+          details: "The 'model' parameter is deprecated. Use 'modelId' instead.",
+        },
+      };
+
+      const events = normalizer.normalize(notification);
+
+      expect(events).toHaveLength(1);
+      expect(events[0]).toEqual({
+        type: "deprecation_notice",
+        threadId: "thread-1",
+        summary: "Using legacy model parameter",
+        details: "The 'model' parameter is deprecated. Use 'modelId' instead.",
+      });
+    });
+  });
 });
