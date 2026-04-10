@@ -105,6 +105,10 @@ export type ActivityCardModel =
       id: string;
       kind: "exitedReviewMode";
       review: string;
+    }
+  | {
+      id: string;
+      kind: "contextCompaction";
     };
 
 export type TurnBlockModel = {

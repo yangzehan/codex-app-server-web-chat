@@ -2957,3 +2957,34 @@ textarea {
   color: var(--text-secondary);
   font-weight: 500;
 }
+
+.activity-card__context-compaction {
+  background: rgba(33, 150, 243, 0.1);
+  border-radius: 8px;
+  padding: 12px;
+  border-left: 3px solid var(--info);
+}
+
+.context-compaction__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.context-compaction__icon {
+  font-size: 14px;
+}
+
+.context-compaction__label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--info);
+  font-weight: 500;
+}
+
+.context-compaction__message {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}

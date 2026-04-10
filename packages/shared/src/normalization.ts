@@ -100,7 +100,7 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         status: item.status,
         arguments: JSON.stringify(item.arguments),
         result: item.result ? JSON.stringify(item.result) : null,
-        error: item.error ?? null,
+        error: item.error?.message ?? null,
         durationMs: item.durationMs,
       };
     case "dynamicToolCall":
@@ -130,7 +130,7 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         id: item.id,
         kind: "webSearch",
         query: item.query,
-        action: item.action ?? null,
+        action: item.action ? JSON.stringify(item.action) : null,
       };
     case "imageView":
       return {
@@ -158,6 +158,11 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         id: item.id,
         kind: "exitedReviewMode",
         review: item.review,
+      };
+    case "contextCompaction":
+      return {
+        id: item.id,
+        kind: "contextCompaction",
       };
     default:
       return {
