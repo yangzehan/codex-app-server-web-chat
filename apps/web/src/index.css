@@ -2988,3 +2988,39 @@ textarea {
   font-size: 12px;
   color: var(--text-secondary);
 }
+
+.activity-card__hook-prompt {
+  background: var(--surface-tertiary);
+  border-radius: 8px;
+  padding: 12px;
+  border-left: 3px solid var(--text-muted);
+  opacity: 0.8;
+}
+
+.hook-prompt__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.hook-prompt__icon {
+  font-size: 12px;
+}
+
+.hook-prompt__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.hook-prompt__fragment {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-family: ui-monospace, monospace;
+  padding: 6px 8px;
+  background: var(--surface-secondary);
+  border-radius: 4px;
+  margin-top: 4px;
+}

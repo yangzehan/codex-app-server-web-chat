@@ -98,6 +98,11 @@ export type ActivityCardModel =
     }
   | {
       id: string;
+      kind: "hookPrompt";
+      fragments: string[];
+    }
+  | {
+      id: string;
       kind: "enteredReviewMode";
       review: string;
     }

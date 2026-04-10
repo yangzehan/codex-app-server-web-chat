@@ -164,6 +164,12 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         id: item.id,
         kind: "contextCompaction",
       };
+    case "hookPrompt":
+      return {
+        id: item.id,
+        kind: "hookPrompt",
+        fragments: item.fragments.map((f) => f.content),
+      };
     default:
       return {
         id: item.id,
