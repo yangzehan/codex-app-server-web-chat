@@ -277,6 +277,32 @@ export async function externalAgentConfigImport(params: {
   return response.json();
 }
 
+export async function forkThread(
+  threadId: string,
+  options?: {
+    title?: string;
+    model?: string;
+    modelProvider?: string;
+    cwd?: string;
+    persistExtendedHistory?: boolean;
+  }
+): Promise<{ thread: { id: string } }> {
+  const response = await fetch(
+    `/api/threads/${encodeURIComponent(threadId)}/fork`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(options ?? {}),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to fork thread: ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
 export async function gitDiffToRemote(params: {
   cwd: string;
 }): Promise<unknown> {
