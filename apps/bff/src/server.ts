@@ -15,6 +15,7 @@ import { registerSkillsRoutes } from "./routes/skills";
 import { registerMcpRoutes } from "./routes/mcp";
 import { registerFeedbackRoutes } from "./routes/feedback";
 import { registerCommandExecRoutes } from "./routes/command-exec";
+import { registerExternalAgentConfigRoutes } from "./routes/external-agent-config";
 import { handleThreadStream } from "./routes/stream";
 
 type AppAdapter = {
@@ -89,6 +90,7 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   registerMcpRoutes(app, options.adapter);
   registerFeedbackRoutes(app, options.adapter);
   registerCommandExecRoutes(app, options.adapter);
+  registerExternalAgentConfigRoutes(app, options.adapter);
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);
   });
