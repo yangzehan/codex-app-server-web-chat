@@ -82,6 +82,11 @@ export type ActivityCardModel =
       kind: "webSearch";
       query: string;
       action: string | null;
+    }
+  | {
+      id: string;
+      kind: "imageView";
+      path: string;
     };
 
 export type TurnBlockModel = {

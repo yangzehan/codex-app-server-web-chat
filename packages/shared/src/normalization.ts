@@ -132,6 +132,12 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         query: item.query,
         action: item.action ?? null,
       };
+    case "imageView":
+      return {
+        id: item.id,
+        kind: "imageView",
+        path: item.path,
+      };
     default:
       return {
         id: item.id,

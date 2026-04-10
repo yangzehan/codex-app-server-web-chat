@@ -2804,3 +2804,51 @@ textarea {
   font-size: 12px;
   color: var(--text-muted);
 }
+
+/* Image View Card Styles */
+.activity-card__image-view {
+  background: var(--surface-secondary);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.image-view__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.image-view__icon {
+  font-size: 14px;
+}
+
+.image-view__label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.image-view__preview {
+  background: var(--surface-tertiary);
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.image-view__img {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.image-view__filename {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: ui-monospace, monospace;
+  text-align: center;
+}
