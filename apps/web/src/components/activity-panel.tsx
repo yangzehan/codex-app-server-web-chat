@@ -7,6 +7,7 @@ import { ErrorCard } from "./activity-cards/error-card";
 import { FallbackCard } from "./activity-cards/fallback-card";
 import { McpListCard } from "./activity-cards/mcp-list-card";
 import { ModelReroutedCard } from "./activity-cards/model-rerouted-card";
+import { ConfigWarningCard } from "./activity-cards/config-warning-card";
 import { getActivityEyebrow, getActivityKindLabel, getThoughtHeading, getThoughtSummary } from "./activity-copy";
 
 function renderCard(card: ActivityCardModel) {
@@ -27,6 +28,8 @@ function renderCard(card: ActivityCardModel) {
       return <McpListCard mcps={card.mcps} />;
     case "modelRerouted":
       return <ModelReroutedCard fromModel={card.fromModel} toModel={card.toModel} reason={card.reason} />;
+    case "configWarning":
+      return <ConfigWarningCard message={card.message} severity={card.severity} />;
   }
 }
 

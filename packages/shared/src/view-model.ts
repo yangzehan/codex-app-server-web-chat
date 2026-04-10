@@ -116,6 +116,12 @@ export type ActivityCardModel =
   | {
       id: string;
       kind: "contextCompaction";
+    }
+  | {
+      id: string;
+      kind: "configWarning";
+      message: string;
+      severity: "info" | "warning" | "error";
     };
 
 export type TurnBlockModel = {

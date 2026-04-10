@@ -135,6 +135,16 @@ export class CodexEventNormalizer {
             requestId: params.requestId,
           },
         ];
+      case "config/warning":
+        return [
+          {
+            type: "config_warning",
+            threadId: params.threadId,
+            turnId: params.turnId,
+            message: params.message,
+            severity: params.severity ?? "warning",
+          },
+        ];
       default:
         return [];
     }

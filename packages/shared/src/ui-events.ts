@@ -12,4 +12,5 @@ export type UiEvent =
   | { type: "server_request_resolved"; threadId: string; requestId: string }
   | { type: "thread_stream_error"; threadId: string; message: string }
   | { type: "mcp_list"; threadId: string; mcps: McpServerStatus[] }
-  | { type: "model_rerouted"; threadId: string; turnId: string; fromModel: string; toModel: string; reason: string };
+  | { type: "model_rerouted"; threadId: string; turnId: string; fromModel: string; toModel: string; reason: string }
+  | { type: "config_warning"; threadId: string; turnId: string; message: string; severity: "info" | "warning" | "error" };

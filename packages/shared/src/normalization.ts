@@ -502,5 +502,21 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
         ],
       };
     }
+    case "config_warning": {
+      const warningCard: ActivityCardModel = {
+        id: `config-warning-${event.turnId}`,
+        kind: "configWarning",
+        message: event.message,
+        severity: event.severity,
+      };
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn) =>
+          turn.turnId === event.turnId
+            ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, warningCard) }
+            : turn,
+        ),
+      };
+    }
   }
 }
