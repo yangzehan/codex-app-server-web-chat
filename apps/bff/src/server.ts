@@ -21,6 +21,7 @@ type AppAdapter = {
   listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown>;
   listMcpServers(): Promise<unknown>;
   readSkillFile(path: string): Promise<unknown>;
+  skillsConfigWrite(params: { skillId: string; cwd: string; enabled: boolean }): Promise<unknown>;
   configRead(): Promise<unknown>;
   configRequirementsRead(): Promise<unknown>;
   getAccountRateLimits(): Promise<unknown>;
@@ -68,6 +69,15 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   app.get("/api/account/rate-limits", async () => {
     return options.adapter.getAccountRateLimits();
   });
+
+  // Skills config write route
+  app.post<{ Body: { skillId: string; cwd: string; enabled: boolean } }>(
+    "/api/skills/config",
+    async (request) => {
+      const { skillId, cwd, enabled } = request.body;
+      return options.adapter.skillsConfigWrite({ skillId, cwd, enabled });
+    }
+  );
 
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);

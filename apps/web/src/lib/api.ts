@@ -192,4 +192,17 @@ export async function fetchAccountRateLimits(): Promise<unknown> {
   return response.json();
 }
 
+export async function updateSkillConfig(
+  skillId: string,
+  cwd: string,
+  enabled: boolean
+): Promise<unknown> {
+  const response = await fetch("/api/skills/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ skillId, cwd, enabled }),
+  });
+  return response.json();
+}
+
 export { subscribeThreadStream, type ThreadStreamSubscription };

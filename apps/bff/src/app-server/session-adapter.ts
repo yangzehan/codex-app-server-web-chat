@@ -121,6 +121,14 @@ export class CodexSessionAdapter {
     return this.client.request("fs/readFile", { path, encoding: "utf-8" });
   }
 
+  async skillsConfigWrite(params: { skillId: string; cwd: string; enabled: boolean }): Promise<unknown> {
+    return this.client.request("skills/config/write", {
+      skillId: params.skillId,
+      cwd: params.cwd,
+      enabled: params.enabled,
+    });
+  }
+
   async readThread(threadId: string): Promise<any> {
     return this.client.request("thread/read", {
       threadId,

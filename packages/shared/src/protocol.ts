@@ -83,6 +83,10 @@ export type SkillsListResponse = import("../../../exp/codex-app-server-scheam/v2
 export type SkillsListEntry = import("../../../exp/codex-app-server-scheam/v2/SkillsListEntry").SkillsListEntry;
 export type SkillInterface = import("../../../exp/codex-app-server-scheam/v2/SkillInterface").SkillInterface;
 export type SkillScope = import("../../../exp/codex-app-server-scheam/v2/SkillScope").SkillScope;
+export type SkillsConfigWriteParams =
+  import("../../../exp/codex-app-server-scheam/v2/SkillsConfigWriteParams").SkillsConfigWriteParams;
+export type SkillsConfigWriteResponse =
+  import("../../../exp/codex-app-server-scheam/v2/SkillsConfigWriteResponse").SkillsConfigWriteResponse;
 export type DynamicToolCallStatus =
   import("../../../exp/codex-app-server-scheam/v2/DynamicToolCallStatus").DynamicToolCallStatus;
 export type CollabAgentTool = import("../../../exp/codex-app-server-scheam/v2/CollabAgentTool").CollabAgentTool;
