@@ -126,6 +126,12 @@ export class CodexEventNormalizer {
             requestId: params.requestId,
           },
         ];
+      case "command/exec/outputDelta":
+        return [{
+          type: "command_exec_output_delta",
+          processId: params.processId,
+          delta: params.delta,
+        }];
       default:
         return [];
     }
