@@ -13,6 +13,7 @@ import { registerServerRequestRoutes } from "./routes/server-requests";
 import { registerLogRoutes } from "./routes/logs";
 import { registerSkillsRoutes } from "./routes/skills";
 import { registerMcpRoutes } from "./routes/mcp";
+import { registerFeedbackRoutes } from "./routes/feedback";
 import { registerCommandExecRoutes } from "./routes/command-exec";
 import { handleThreadStream } from "./routes/stream";
 
@@ -29,6 +30,13 @@ type AppAdapter = {
   respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void>;
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
+  feedbackUpload(params: {
+    classification: string;
+    reason?: string | null;
+    threadId?: string | null;
+    includeLogs: boolean;
+    extraLogFiles?: string[] | null;
+  }): Promise<unknown>;
   getAccountRateLimits(): Promise<unknown>;
   commandExec(params: {
     command: string[];
@@ -79,6 +87,7 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   registerLogRoutes(app, options.logger);
   registerSkillsRoutes(app, options.adapter);
   registerMcpRoutes(app, options.adapter);
+  registerFeedbackRoutes(app, options.adapter);
   registerCommandExecRoutes(app, options.adapter);
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);
