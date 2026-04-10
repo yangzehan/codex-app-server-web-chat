@@ -95,6 +95,16 @@ export type ActivityCardModel =
       revisedPrompt: string | null;
       result: string;
       savedPath: string | null;
+    }
+  | {
+      id: string;
+      kind: "enteredReviewMode";
+      review: string;
+    }
+  | {
+      id: string;
+      kind: "exitedReviewMode";
+      review: string;
     };
 
 export type TurnBlockModel = {

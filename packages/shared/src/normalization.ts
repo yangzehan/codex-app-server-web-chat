@@ -147,6 +147,18 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         result: item.result,
         savedPath: item.savedPath ?? null,
       };
+    case "enteredReviewMode":
+      return {
+        id: item.id,
+        kind: "enteredReviewMode",
+        review: item.review,
+      };
+    case "exitedReviewMode":
+      return {
+        id: item.id,
+        kind: "exitedReviewMode",
+        review: item.review,
+      };
     default:
       return {
         id: item.id,

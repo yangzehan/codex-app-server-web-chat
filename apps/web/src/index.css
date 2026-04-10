@@ -2647,6 +2647,52 @@ textarea {
   background: rgba(255, 107, 107, 0.12);
 }
 
+/* Review Mode Card */
+.activity-card__review-mode {
+  border-radius: 8px;
+  padding: 12px;
+  border-left: 3px solid;
+}
+
+.activity-card__review-mode--enteredReviewMode {
+  background: rgba(255, 152, 0, 0.1);
+  border-left-color: var(--warning);
+}
+
+.activity-card__review-mode--exitedReviewMode {
+  background: rgba(76, 175, 80, 0.1);
+  border-left-color: var(--success);
+}
+
+.review-mode__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-mode__icon {
+  font-size: 16px;
+}
+
+.review-mode__label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.activity-card__review-mode--enteredReviewMode .review-mode__label {
+  color: var(--warning);
+}
+
+.activity-card__review-mode--exitedReviewMode .review-mode__label {
+  color: var(--success);
+}
+
+.review-mode__review {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
 .thread-sidebar__row-menu {
   position: relative;
 }
