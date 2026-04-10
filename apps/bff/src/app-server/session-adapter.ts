@@ -12,7 +12,7 @@ type InitializeBootstrap = {
   defaultModel: string | null;
   capabilities: {
     transport: "stdio";
-    approvalsMode: "auto-decline";
+    approvalsMode: "user";
     streamProtocol: "sse";
   };
 };
@@ -47,7 +47,7 @@ const DEFAULT_INITIALIZE_CAPABILITIES = {
 
 const DEFAULT_CAPABILITIES = {
   transport: "stdio" as const,
-  approvalsMode: "auto-decline" as const,
+  approvalsMode: "user" as const,
   streamProtocol: "sse" as const,
 };
 
@@ -57,6 +57,7 @@ export class CodexSessionAdapter {
   private readonly pendingRequestRegistry?: PendingRequestRegistry;
   private readonly onUiEvent?: AdapterOptions["onUiEvent"];
   private initializePromise: Promise<InitializeBootstrap> | null = null;
+  private currentTurnId: string | null = null;
 
   constructor(
     private readonly client: JsonRpcLike,
@@ -139,10 +140,28 @@ export class CodexSessionAdapter {
   async startTurn(threadId: string, inputText: string): Promise<any> {
     await this.ensureResumed(threadId);
 
-    return this.client.request("turn/start", {
+    const response = await this.client.request("turn/start", {
       threadId,
       input: [{ type: "text", text: inputText }],
     });
+    // Store the turnId for abort
+    if (response.turn?.id) {
+      this.currentTurnId = response.turn.id;
+    }
+    return response;
+  }
+
+  async abortTurn(threadId: string): Promise<any> {
+    // Use notify() instead of request() because turn/interrupt may block waiting for stdin
+    // The interrupt signal is sent asynchronously and doesn't need a response
+    try {
+      const params = this.currentTurnId
+        ? { threadId, turnId: this.currentTurnId }
+        : { threadId };
+      this.client.notify("turn/interrupt", params);
+    } catch {
+      // Ignore errors - we just want to signal interrupt
+    }
   }
 
   async unsubscribeThread(threadId: string): Promise<void> {

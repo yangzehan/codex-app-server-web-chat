@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
-import type { AppServerLogger } from "../app-server/logger";
+import type { SqliteLogStore } from "../app-server/sqlite-log-store";
 
-export function registerLogRoutes(app: FastifyInstance, logger: AppServerLogger): void {
+export function registerLogRoutes(app: FastifyInstance, logger: SqliteLogStore): void {
   app.get("/api/logs", async () => {
     const threadIds = logger.getAllThreadIds();
     return { threads: threadIds.map(id => ({ threadId: id })) };

@@ -1,5 +1,5 @@
 import Fastify, { type FastifyInstance } from "fastify";
-import { AppServerLogger } from "./app-server/logger";
+import { SqliteLogStore } from "./app-server/sqlite-log-store";
 import { CodexEventNormalizer } from "./app-server/event-normalizer";
 import { ThreadEventRouter } from "./app-server/event-router";
 import { JsonRpcClient } from "./app-server/jsonrpc-client";
@@ -24,6 +24,7 @@ type AppAdapter = {
   startThread(): Promise<unknown>;
   readThread(threadId: string): Promise<any>;
   startTurn(threadId: string, inputText: string): Promise<unknown>;
+  abortTurn(threadId: string): Promise<unknown>;
   respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void>;
 };
 
@@ -35,7 +36,7 @@ type AppRouter = {
 type BuildServerOptions = {
   adapter: AppAdapter;
   router: AppRouter;
-  logger: AppServerLogger;
+  logger: SqliteLogStore;
 };
 
 export function buildServer(options: BuildServerOptions): FastifyInstance {
@@ -57,7 +58,7 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
 
 export async function buildRuntimeServer(): Promise<FastifyInstance> {
   const processManager = createAppServerProcessManager();
-  const logger = new AppServerLogger();
+  const logger = new SqliteLogStore();
   await processManager.start();
 
   const client = new JsonRpcClient({
