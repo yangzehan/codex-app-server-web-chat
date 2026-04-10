@@ -2852,3 +2852,62 @@ textarea {
   font-family: ui-monospace, monospace;
   text-align: center;
 }
+
+/* Image Generation Card Styles */
+.activity-card__image-generation {
+  background: linear-gradient(135deg, var(--surface-secondary) 0%, var(--surface-tertiary) 100%);
+  border-radius: 8px;
+  padding: 12px;
+  border-left: 3px solid var(--accent);
+}
+
+.image-generation__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.image-generation__icon {
+  font-size: 16px;
+}
+
+.image-generation__label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+}
+
+.image-generation__status {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--success);
+  text-transform: uppercase;
+}
+
+.image-generation__preview {
+  background: var(--surface-tertiary);
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.image-generation__img {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.image-generation__prompt {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.image-generation__prompt-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}

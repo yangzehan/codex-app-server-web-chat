@@ -138,6 +138,15 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         kind: "imageView",
         path: item.path,
       };
+    case "imageGeneration":
+      return {
+        id: item.id,
+        kind: "imageGeneration",
+        status: item.status,
+        revisedPrompt: item.revisedPrompt,
+        result: item.result,
+        savedPath: item.savedPath ?? null,
+      };
     default:
       return {
         id: item.id,

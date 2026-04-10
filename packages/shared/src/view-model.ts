@@ -87,6 +87,14 @@ export type ActivityCardModel =
       id: string;
       kind: "imageView";
       path: string;
+    }
+  | {
+      id: string;
+      kind: "imageGeneration";
+      status: string;
+      revisedPrompt: string | null;
+      result: string;
+      savedPath: string | null;
     };
 
 export type TurnBlockModel = {
