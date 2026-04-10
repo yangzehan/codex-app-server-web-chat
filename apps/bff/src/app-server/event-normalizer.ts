@@ -183,6 +183,15 @@ export class CodexEventNormalizer {
             diff: params.diff,
           },
         ];
+      case "mcp/server/status/updated":
+        return [
+          {
+            type: "mcp_server_status_updated",
+            serverName: params.name,
+            status: params.status,
+            error: params.error,
+          },
+        ];
       default:
         return [];
     }

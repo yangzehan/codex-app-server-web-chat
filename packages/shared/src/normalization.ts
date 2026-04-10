@@ -326,6 +326,17 @@ function upsertTurnBlock(
 export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): ThreadViewModel {
   const currentThread = ensureThreadViewModel(thread);
 
+  // Handle events without threadId (like mcp_server_status_updated) separately
+  if (!("threadId" in event)) {
+    // mcp_server_status_updated doesn't attach to a specific turn
+    // For now, we just return the current thread state
+    // A more complete implementation would update global MCP state
+    if (event.type === "mcp_server_status_updated") {
+      return currentThread;
+    }
+    return currentThread;
+  }
+
   if (event.threadId !== currentThread.threadId) {
     return thread;
   }

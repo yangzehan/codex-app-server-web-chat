@@ -16,4 +16,5 @@ export type UiEvent =
   | { type: "hook_started"; threadId: string; turnId: string | null; hookId: string; hookName: string; handlerType: string }
   | { type: "hook_completed"; threadId: string; turnId: string | null; hookId: string; hookName: string; durationMs: number | null; status: string }
   | { type: "terminal_interaction"; threadId: string; turnId: string; itemId: string; processId: string; stdin: string }
-  | { type: "turn_diff_updated"; threadId: string; turnId: string; diff: string };
+  | { type: "turn_diff_updated"; threadId: string; turnId: string; diff: string }
+  | { type: "mcp_server_status_updated"; serverName: string; status: "starting" | "running" | "stopped" | "error"; error: string | null };
