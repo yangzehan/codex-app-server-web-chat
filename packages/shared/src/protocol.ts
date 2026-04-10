@@ -83,3 +83,25 @@ export type GetAccountRateLimitsResponse =
   import("../../../exp/codex-app-server-scheam/v2/GetAccountRateLimitsResponse").GetAccountRateLimitsResponse;
 export type RateLimitSnapshot = import("../../../exp/codex-app-server-scheam/v2/RateLimitSnapshot").RateLimitSnapshot;
 export type RateLimitWindow = import("../../../exp/codex-app-server-scheam/v2/RateLimitWindow").RateLimitWindow;
+
+export type CommandExecParams = import("../../../exp/codex-app-server-scheam/v2/CommandExecParams").CommandExecParams;
+export type CommandExecResponse = import("../../../exp/codex-app-server-scheam/v2/CommandExecResponse").CommandExecResponse;
+export type CommandExecWriteParams = import("../../../exp/codex-app-server-scheam/v2/CommandExecWriteParams").CommandExecWriteParams;
+export type CommandExecWriteResponse = import("../../../exp/codex-app-server-scheam/v2/CommandExecWriteResponse").CommandExecWriteResponse;
+export type CommandExecTerminateParams = import("../../../exp/codex-app-server-scheam/v2/CommandExecTerminateParams").CommandExecTerminateParams;
+export type CommandExecTerminateResponse = import("../../../exp/codex-app-server-scheam/v2/CommandExecTerminateResponse").CommandExecTerminateResponse;
+export type CommandExecResizeParams = import("../../../exp/codex-app-server-scheam/v2/CommandExecResizeParams").CommandExecResizeParams;
+export type CommandExecResizeResponse = import("../../../exp/codex-app-server-scheam/v2/CommandExecResizeResponse").CommandExecResizeResponse;
+export type CommandExecTerminalSize = import("../../../exp/codex-app-server-scheam/v2/CommandExecTerminalSize").CommandExecTerminalSize;
+export type CommandExecOutputStream = import("../../../exp/codex-app-server-scheam/v2/CommandExecOutputStream").CommandExecOutputStream;
+export type CommandExecOutputDeltaNotification = import("../../../exp/codex-app-server-scheam/v2/CommandExecOutputDeltaNotification").CommandExecOutputDeltaNotification;
+export type FeedbackUploadParams = import("../../../exp/codex-app-server-scheam/v2/FeedbackUploadParams").FeedbackUploadParams;
+export type FeedbackUploadResponse = import("../../../exp/codex-app-server-scheam/v2/FeedbackUploadResponse").FeedbackUploadResponse;
+export type ExternalAgentConfigDetectParams = import("../../../exp/codex-app-server-scheam/v2/ExternalAgentConfigDetectParams").ExternalAgentConfigDetectParams;
+export type ExternalAgentConfigDetectResponse = import("../../../exp/codex-app-server-scheam/v2/ExternalAgentConfigDetectResponse").ExternalAgentConfigDetectResponse;
+export type ExternalAgentConfigImportParams = import("../../../exp/codex-app-server-scheam/v2/ExternalAgentConfigImportParams").ExternalAgentConfigImportParams;
+export type ExternalAgentConfigImportResponse = import("../../../exp/codex-app-server-scheam/v2/ExternalAgentConfigImportResponse").ExternalAgentConfigImportResponse;
+export type ExternalAgentConfigMigrationItem = import("../../../exp/codex-app-server-scheam/v2/ExternalAgentConfigMigrationItem").ExternalAgentConfigMigrationItem;
+export type ExternalAgentConfigMigrationItemType = import("../../../exp/codex-app-server-scheam/v2/ExternalAgentConfigMigrationItemType").ExternalAgentConfigMigrationItemType;
+export type GitDiffToRemoteParams = import("../../../exp/codex-app-server-scheam/GitDiffToRemoteParams").GitDiffToRemoteParams;
+export type GitDiffToRemoteResponse = import("../../../exp/codex-app-server-scheam/GitDiffToRemoteResponse").GitDiffToRemoteResponse;
