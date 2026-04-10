@@ -165,6 +165,55 @@ function upsertActivityCard(cards: ActivityCardModel[], card: ActivityCardModel)
   return nextCards;
 }
 
+/**
+ * Filter thinking/reasoning content from assistantText when reasoning cards exist.
+ * The app-server sends reasoning content via both agentMessage/delta (which enters assistantText)
+ * and reasoning/textDelta (which enters reasoning cards). This function removes the duplicate
+ * reasoning content from the start of assistantText.
+ */
+function filterReasoningFromAssistantText(
+  activityCards: ActivityCardModel[],
+  assistantText: string,
+): string {
+  const reasoningCards = activityCards.filter((card): card is ActivityCardModel & { kind: "reasoning" } =>
+    card.kind === "reasoning"
+  );
+
+  if (reasoningCards.length === 0 || !assistantText) {
+    return assistantText;
+  }
+
+  // Collect all reasoning content from activity cards
+  const reasoningContents = reasoningCards.flatMap((card) => card.content ?? []);
+  const reasoningSummaries = reasoningCards.flatMap((card) => card.summary ?? []);
+
+  let filteredText = assistantText;
+
+  // Try to remove reasoning content from the start of assistantText
+  // The reasoning content in assistantText typically appears at the start before the actual response
+  for (const reasoningContent of reasoningContents) {
+    if (!reasoningContent) continue;
+
+    // Find where the actual response starts by looking for the reasoning content
+    const reasoningIndex = filteredText.indexOf(reasoningContent);
+    if (reasoningIndex === 0) {
+      // Reasoning content is at the start, find where it ends and remove it
+      filteredText = filteredText.slice(reasoningContent.length).trimStart();
+    }
+  }
+
+  // Also check summaries
+  for (const summary of reasoningSummaries) {
+    if (!summary) continue;
+    const summaryIndex = filteredText.indexOf(summary);
+    if (summaryIndex === 0) {
+      filteredText = filteredText.slice(summary.length).trimStart();
+    }
+  }
+
+  return filteredText;
+}
+
 function upsertTurnBlock(
   timeline: TurnBlockModel[],
   nextTurn: Pick<TurnBlockModel, "turnId" | "status" | "userText">,
@@ -231,23 +280,37 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
             : turn,
         ),
       };
-    case "turn_completed":
+    case "turn_completed": {
+      const updatedTimeline = currentThread.timeline.map((turn) => {
+        if (turn.turnId !== event.turnId) {
+          return turn;
+        }
+
+        let assistantText = turn.assistantText;
+
+        // If this turn has reasoning content, filter out thinking from assistantText
+        // Reasoning content appears at the start of assistantText before the actual response
+        if (event.hasReasoning && turn.activityCards.some((card) => card.kind === "reasoning")) {
+          assistantText = filterReasoningFromAssistantText(turn.activityCards, assistantText);
+        }
+
+        return {
+          ...turn,
+          status: event.status,
+          assistantText,
+          lastError: event.status === "failed" ? turn.lastError ?? "Turn failed" : turn.lastError,
+        };
+      });
+
       return {
         ...currentThread,
-        timeline: currentThread.timeline.map((turn) =>
-          turn.turnId === event.turnId
-            ? {
-                ...turn,
-                status: event.status,
-                lastError: event.status === "failed" ? turn.lastError ?? "Turn failed" : turn.lastError,
-              }
-            : turn,
-        ),
+        timeline: updatedTimeline,
         runtime: {
           ...currentThread.runtime,
           turnState: event.status === "failed" ? "failed" : "idle",
         },
       };
+    }
     case "server_request_pending":
       return {
         ...currentThread,
