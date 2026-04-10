@@ -26,7 +26,7 @@ function renderCard(card: ActivityCardModel) {
     case "reasoning":
       return <ReasoningCard summary={card.summary} content={card.content} />;
     case "commandExecution":
-      return <CommandCard command={card.command} cwd={card.cwd} output={card.output} />;
+      return <CommandCard command={card.command} cwd={card.cwd} output={card.output} processId={card.processId} interactiveMode={card.interactiveMode} />;
     case "fileChange":
       return <FileChangeCard output={card.output} changes={card.changes} />;
     case "error":

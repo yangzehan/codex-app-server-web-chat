@@ -95,6 +95,8 @@ describe("projectThreadHistory", () => {
         output: "file-a\nfile-b",
         exitCode: 0,
         durationMs: 11,
+        processId: null,
+        interactiveMode: false,
       },
     ]);
   });

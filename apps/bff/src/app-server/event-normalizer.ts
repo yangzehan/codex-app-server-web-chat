@@ -163,6 +163,17 @@ export class CodexEventNormalizer {
             status: params.run.status,
           },
         ];
+      case "terminal/interaction":
+        return [
+          {
+            type: "terminal_interaction",
+            threadId: params.threadId,
+            turnId: params.turnId,
+            itemId: params.itemId,
+            processId: params.processId,
+            stdin: params.stdin,
+          },
+        ];
       default:
         return [];
     }

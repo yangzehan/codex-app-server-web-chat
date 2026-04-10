@@ -83,6 +83,8 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         output: item.aggregatedOutput ?? "",
         exitCode: item.exitCode,
         durationMs: item.durationMs,
+        processId: null,
+        interactiveMode: false,
       };
     case "fileChange":
       return {
@@ -542,6 +544,23 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
               : card,
           ),
         })),
+      };
+    }
+    case "terminal_interaction": {
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn) =>
+          turn.turnId === event.turnId
+            ? {
+                ...turn,
+                activityCards: turn.activityCards.map((card) =>
+                  card.id === event.itemId && card.kind === "commandExecution"
+                    ? { ...card, processId: event.processId, interactiveMode: true }
+                    : card,
+                ),
+              }
+            : turn,
+        ),
       };
     }
   }

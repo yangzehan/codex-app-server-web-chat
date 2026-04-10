@@ -22,6 +22,8 @@ export type ActivityCardModel =
       output: string;
       exitCode: number | null;
       durationMs: number | null;
+      processId: string | null;
+      interactiveMode: boolean;
     }
   | {
       id: string;
