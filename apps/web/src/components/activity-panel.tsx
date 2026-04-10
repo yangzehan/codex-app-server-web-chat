@@ -15,6 +15,7 @@ import { ImageGenerationCard } from "./activity-cards/image-generation-card";
 import { ReviewModeCard } from "./activity-cards/review-mode-card";
 import { ContextCompactionCard } from "./activity-cards/context-compaction-card";
 import { HookPromptCard } from "./activity-cards/hook-prompt-card";
+import { DeprecationWarningCard } from "./activity-cards/deprecation-warning-card";
 import { getActivityEyebrow, getActivityKindLabel, getThoughtHeading, getThoughtSummary } from "./activity-copy";
 
 function renderCard(card: ActivityCardModel) {
@@ -52,6 +53,8 @@ function renderCard(card: ActivityCardModel) {
       return <ContextCompactionCard />;
     case "hookPrompt":
       return <HookPromptCard fragments={card.fragments} />;
+    case "deprecationWarning":
+      return <DeprecationWarningCard card={card} />;
   }
 }
 

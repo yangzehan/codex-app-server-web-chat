@@ -126,6 +126,15 @@ export class CodexEventNormalizer {
             requestId: params.requestId,
           },
         ];
+      case "deprecation/notice":
+        return [
+          {
+            type: "deprecation_notice",
+            threadId: params.threadId,
+            summary: params.summary,
+            details: params.details ?? null,
+          },
+        ];
       default:
         return [];
     }

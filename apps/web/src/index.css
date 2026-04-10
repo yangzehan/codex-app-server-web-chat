@@ -3024,3 +3024,41 @@ textarea {
   border-radius: 4px;
   margin-top: 4px;
 }
+
+/* Deprecation Warning Card Styles */
+.activity-card__deprecation-warning {
+  border-left: 3px solid var(--warning, #f59e0b);
+  background-color: rgba(245, 158, 11, 0.1);
+}
+
+.deprecation-warning__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.deprecation-warning__summary {
+  margin-top: 8px;
+  color: var(--text-primary);
+}
+
+.deprecation-warning__details {
+  margin-top: 12px;
+}
+
+.details-label {
+  font-size: 0.85em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.details-content {
+  font-size: 0.85em;
+  background-color: var(--bg-secondary);
+  padding: 8px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-secondary);
+}

@@ -504,5 +504,27 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
         ),
       };
     }
+    case "deprecation_notice": {
+      const deprecationCard: ActivityCardModel = {
+        id: `deprecation-${Date.now()}`,
+        kind: "deprecationWarning",
+        summary: event.summary,
+        details: event.details,
+      };
+      // Find the in-progress turn or last turn to attach this card
+      const inProgressIdx = currentThread.timeline.findIndex((t) => t.status === "inProgress");
+      const targetIdx = inProgressIdx !== -1 ? inProgressIdx : currentThread.timeline.length - 1;
+      if (targetIdx === -1) {
+        return currentThread;
+      }
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn, idx) =>
+          idx === targetIdx
+            ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, deprecationCard) }
+            : turn,
+        ),
+      };
+    }
   }
 }

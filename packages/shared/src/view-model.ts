@@ -114,6 +114,12 @@ export type ActivityCardModel =
   | {
       id: string;
       kind: "contextCompaction";
+    }
+  | {
+      id: string;
+      kind: "deprecationWarning";
+      summary: string;
+      details: string | null;
     };
 
 export type TurnBlockModel = {

@@ -11,4 +11,5 @@ export type UiEvent =
   | { type: "server_request_pending"; threadId: string; request: PendingServerRequest }
   | { type: "server_request_resolved"; threadId: string; requestId: string }
   | { type: "thread_stream_error"; threadId: string; message: string }
-  | { type: "mcp_list"; threadId: string; mcps: McpServerStatus[] };
+  | { type: "mcp_list"; threadId: string; mcps: McpServerStatus[] }
+  | { type: "deprecation_notice"; threadId: string; summary: string; details: string | null };
