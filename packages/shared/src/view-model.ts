@@ -1,4 +1,4 @@
-import type { CommandExecutionStatus, FileUpdateChange, McpToolCallStatus, PatchApplyStatus, TurnStatus } from "./protocol";
+import type { CommandExecutionStatus, DynamicToolCallStatus, FileUpdateChange, McpToolCallStatus, PatchApplyStatus, TurnStatus } from "./protocol";
 import type { McpServerStatus } from "./mcp";
 
 export type ActivityCardModel =
@@ -55,6 +55,15 @@ export type ActivityCardModel =
       arguments: string;
       result: string | null;
       error: string | null;
+      durationMs: number | null;
+    }
+  | {
+      id: string;
+      kind: "dynamicToolCall";
+      tool: string;
+      status: DynamicToolCallStatus;
+      arguments: string;
+      success: boolean | null;
       durationMs: number | null;
     };
 

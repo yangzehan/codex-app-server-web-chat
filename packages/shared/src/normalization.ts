@@ -103,6 +103,16 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         error: item.error ?? null,
         durationMs: item.durationMs,
       };
+    case "dynamicToolCall":
+      return {
+        id: item.id,
+        kind: "dynamicToolCall",
+        tool: item.tool,
+        status: item.status,
+        arguments: JSON.stringify(item.arguments),
+        success: item.success,
+        durationMs: item.durationMs,
+      };
     default:
       return {
         id: item.id,

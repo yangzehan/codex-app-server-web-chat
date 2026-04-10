@@ -74,3 +74,6 @@ export type SkillsListResponse = import("../../../exp/codex-app-server-scheam/v2
 export type SkillsListEntry = import("../../../exp/codex-app-server-scheam/v2/SkillsListEntry").SkillsListEntry;
 export type SkillInterface = import("../../../exp/codex-app-server-scheam/v2/SkillInterface").SkillInterface;
 export type SkillScope = import("../../../exp/codex-app-server-scheam/v2/SkillScope").SkillScope;
+export type DynamicToolCallStatus =
+  import("../../../exp/codex-app-server-scheam/v2/DynamicToolCallStatus").DynamicToolCallStatus;
+  import("../../../exp/codex-app-server-scheam/v2/DynamicToolCallStatus").DynamicToolCallStatus;
