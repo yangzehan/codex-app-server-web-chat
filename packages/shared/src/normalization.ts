@@ -168,14 +168,11 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
       return {
         id: item.id,
         kind: "hookPrompt",
-        fragments: item.fragments.map((f) => f.content),
+        fragments: item.fragments.map((f) => f.text),
       };
     default:
-      return {
-        id: item.id,
-        kind: "fallback",
-        itemType: item.type,
-      };
+      // Handle unknown types (via `as any` casting) by returning null
+      return null;
   }
 }
 
@@ -489,6 +486,22 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
             lastError: null,
           },
         ],
+      };
+    }
+    case "config_warning": {
+      const warningCard: ActivityCardModel = {
+        id: `config-warning-${event.turnId}`,
+        kind: "configWarning",
+        message: event.message,
+        severity: event.severity,
+      };
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn) =>
+          turn.turnId === event.turnId
+            ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, warningCard) }
+            : turn,
+        ),
       };
     }
   }

@@ -23,7 +23,7 @@ describe("projectThreadHistory", () => {
     expect(result.timeline[0].assistantText).toBe("hello");
   });
 
-  it("falls back for unknown activity item types", () => {
+  it("filters out unknown activity item types", () => {
     const result = projectThreadHistory({
       id: "thr_1",
       turns: [
@@ -31,17 +31,13 @@ describe("projectThreadHistory", () => {
           id: "turn_1",
           status: "completed",
           error: null,
-          items: [{ type: "imageGeneration", id: "img1", status: "done", revisedPrompt: null, result: "" }],
+          items: [{ type: "unknownType", id: "unk1" }],
         },
       ],
     } as any);
 
-    expect(result.timeline[0].activityCards[0].kind).toBe("fallback");
-    expect(result.timeline[0].activityCards[0]).toMatchObject({
-      id: "img1",
-      kind: "fallback",
-      itemType: "imageGeneration",
-    });
+    // Unknown types return null and are filtered out
+    expect(result.timeline[0].activityCards).toEqual([]);
   });
 
   it("projects a persisted plan item into a plan activity card", () => {
