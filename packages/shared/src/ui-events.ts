@@ -12,4 +12,6 @@ export type UiEvent =
   | { type: "server_request_resolved"; threadId: string; requestId: string }
   | { type: "thread_stream_error"; threadId: string; message: string }
   | { type: "mcp_list"; threadId: string; mcps: McpServerStatus[] }
-  | { type: "token_usage_updated"; threadId: string; turnId: string; totalTokens: number; inputTokens: number; outputTokens: number; cachedInputTokens: number; reasoningOutputTokens: number; modelContextWindow: number | null };
+  | { type: "token_usage_updated"; threadId: string; turnId: string; totalTokens: number; inputTokens: number; outputTokens: number; cachedInputTokens: number; reasoningOutputTokens: number; modelContextWindow: number | null }
+  | { type: "hook_started"; threadId: string; turnId: string | null; hookId: string; hookName: string; handlerType: string }
+  | { type: "hook_completed"; threadId: string; turnId: string | null; hookId: string; hookName: string; durationMs: number | null; status: string };

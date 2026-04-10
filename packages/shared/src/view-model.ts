@@ -124,6 +124,14 @@ export type ActivityCardModel =
       cachedInputTokens: number;
       reasoningOutputTokens: number;
       modelContextWindow: number | null;
+    }
+  | {
+      id: string;
+      kind: "hookEvent";
+      hookName: string;
+      handlerType: string;
+      status: "started" | "completed" | "failed";
+      durationMs: number | null;
     };
 
 export type TurnBlockModel = {

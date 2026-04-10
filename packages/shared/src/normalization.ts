@@ -508,5 +508,41 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
         ),
       };
     }
+    case "hook_started": {
+      const hookCard: ActivityCardModel = {
+        id: event.hookId,
+        kind: "hookEvent",
+        hookName: event.hookName,
+        handlerType: event.handlerType,
+        status: "started",
+        durationMs: null,
+      };
+      // Attach to turn if turnId present
+      if (event.turnId) {
+        return {
+          ...currentThread,
+          timeline: currentThread.timeline.map((turn) =>
+            turn.turnId === event.turnId
+              ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, hookCard) }
+              : turn,
+          ),
+        };
+      }
+      return currentThread;
+    }
+    case "hook_completed": {
+      // Update existing hook card with completed status
+      return {
+        ...currentThread,
+        timeline: currentThread.timeline.map((turn) => ({
+          ...turn,
+          activityCards: turn.activityCards.map((card) =>
+            card.id === event.hookId && card.kind === "hookEvent"
+              ? { ...card, status: event.status as "completed" | "failed", durationMs: event.durationMs }
+              : card,
+          ),
+        })),
+      };
+    }
   }
 }

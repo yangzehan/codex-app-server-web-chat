@@ -140,6 +140,29 @@ export class CodexEventNormalizer {
             modelContextWindow: params.tokenUsage.modelContextWindow,
           },
         ];
+      case "hook/started":
+        return [
+          {
+            type: "hook_started",
+            threadId: params.threadId,
+            turnId: params.turnId,
+            hookId: params.run.id,
+            hookName: params.run.eventName,
+            handlerType: params.run.handlerType,
+          },
+        ];
+      case "hook/completed":
+        return [
+          {
+            type: "hook_completed",
+            threadId: params.threadId,
+            turnId: params.turnId,
+            hookId: params.run.id,
+            hookName: params.run.eventName,
+            durationMs: params.run.durationMs ? Number(params.run.durationMs) : null,
+            status: params.run.status,
+          },
+        ];
       default:
         return [];
     }

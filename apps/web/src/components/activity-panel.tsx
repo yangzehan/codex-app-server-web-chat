@@ -15,6 +15,7 @@ import { ImageGenerationCard } from "./activity-cards/image-generation-card";
 import { ReviewModeCard } from "./activity-cards/review-mode-card";
 import { ContextCompactionCard } from "./activity-cards/context-compaction-card";
 import { HookPromptCard } from "./activity-cards/hook-prompt-card";
+import { HookEventCard } from "./activity-cards/hook-event-card";
 import { TokenUsageCard } from "./activity-cards/token-usage-card";
 import { getActivityEyebrow, getActivityKindLabel, getThoughtHeading, getThoughtSummary } from "./activity-copy";
 
@@ -55,6 +56,8 @@ function renderCard(card: ActivityCardModel) {
       return <HookPromptCard fragments={card.fragments} />;
     case "tokenUsage":
       return <TokenUsageCard card={card} />;
+    case "hookEvent":
+      return <HookEventCard card={card} />;
   }
 }
 
