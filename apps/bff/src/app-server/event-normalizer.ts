@@ -26,6 +26,7 @@ export class CodexEventNormalizer {
   private readonly reasoningByItemId = new Map<string, ReasoningState>();
   private readonly commandByItemId = new Map<string, CommandState>();
   private readonly fileChangeByItemId = new Map<string, FileChangeState>();
+  private readonly reasoningTurnIds = new Set<string>();
 
   normalize(notification: NotificationEnvelope): UiEvent[] {
     const { method, params } = notification;
@@ -65,6 +66,7 @@ export class CodexEventNormalizer {
           },
         ];
       case "item/reasoning/summaryTextDelta":
+        this.reasoningTurnIds.add(params.turnId);
         return [
           this.upsertReasoningCard(
             params.threadId,
@@ -76,6 +78,7 @@ export class CodexEventNormalizer {
           ),
         ];
       case "item/reasoning/textDelta":
+        this.reasoningTurnIds.add(params.turnId);
         return [
           this.upsertReasoningCard(
             params.threadId,
@@ -92,15 +95,21 @@ export class CodexEventNormalizer {
         return [this.upsertFileChangeCard(params.threadId, params.turnId, params.itemId, params.delta)];
       case "item/completed":
         return this.handleItemCompleted(params);
-      case "turn/completed":
+      case "turn/completed": {
+        const turnId = params.turn.id;
+        const hasReasoning = this.reasoningTurnIds.has(turnId);
+        // Clean up tracking for this turn
+        this.reasoningTurnIds.delete(turnId);
         return [
           {
             type: "turn_completed",
             threadId: params.threadId,
-            turnId: params.turn.id,
+            turnId,
             status: params.turn.status,
+            hasReasoning,
           },
         ];
+      }
       case "error":
         return [
           {
@@ -129,6 +138,7 @@ export class CodexEventNormalizer {
     }
 
     if (card.kind === "reasoning") {
+      this.reasoningTurnIds.add(params.turnId);
       this.reasoningByItemId.set(card.id, { summary: [...card.summary], content: [...card.content] });
     }
     if (card.kind === "commandExecution") {
@@ -161,6 +171,7 @@ export class CodexEventNormalizer {
       this.fileChangeByItemId.set(card.id, card);
     }
     if (card.kind === "reasoning") {
+      this.reasoningTurnIds.add(params.turnId);
       this.reasoningByItemId.set(card.id, { summary: [...card.summary], content: [...card.content] });
     }
 
