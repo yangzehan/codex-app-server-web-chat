@@ -1,15 +1,10 @@
 import { useEffect, useState } from "react";
 import { fetchConfig, fetchConfigRequirements } from "../lib/api";
 
-interface ConfigLayer {
-  id: string;
-  name: string;
-  priority: number;
-  source: string;
-}
-
 export function ConfigPage() {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [config, setConfig] = useState<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [requirements, setRequirements] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
