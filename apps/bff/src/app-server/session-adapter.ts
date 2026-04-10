@@ -105,6 +105,77 @@ export class CodexSessionAdapter {
     return this.client.request("mcpServerStatus/list", {});
   }
 
+  async commandExec(params: {
+    command: string[];
+    processId?: string | null;
+    tty?: boolean;
+    streamStdin?: boolean;
+    streamStdoutStderr?: boolean;
+    outputBytesCap?: number | null;
+    disableOutputCap?: boolean;
+    disableTimeout?: boolean;
+    timeoutMs?: number | null;
+    cwd?: string | null;
+    env?: Record<string, string | null> | null;
+    size?: { rows: number; cols: number } | null;
+  }): Promise<unknown> {
+    return this.client.request("command/exec", params);
+  }
+
+  async commandExecWrite(params: {
+    processId: string;
+    deltaBase64?: string | null;
+    closeStdin?: boolean;
+  }): Promise<unknown> {
+    return this.client.request("command/exec/write", params);
+  }
+
+  async commandExecTerminate(params: {
+    processId: string;
+  }): Promise<unknown> {
+    return this.client.request("command/exec/terminate", params);
+  }
+
+  async commandExecResize(params: {
+    processId: string;
+    size: { rows: number; cols: number };
+  }): Promise<unknown> {
+    return this.client.request("command/exec/resize", params);
+  }
+
+  async feedbackUpload(params: {
+    classification: string;
+    reason?: string | null;
+    threadId?: string | null;
+    includeLogs: boolean;
+    extraLogFiles?: string[] | null;
+  }): Promise<unknown> {
+    return this.client.request("feedback/upload", params);
+  }
+
+  async externalAgentConfigDetect(params?: {
+    includeHome?: boolean;
+    cwds?: string[] | null;
+  }): Promise<unknown> {
+    return this.client.request("externalAgentConfig/detect", params ?? {});
+  }
+
+  async externalAgentConfigImport(params: {
+    migrationItems: Array<{
+      itemType: string;
+      description: string;
+      cwd: string | null;
+    }>;
+  }): Promise<unknown> {
+    return this.client.request("externalAgentConfig/import", params);
+  }
+
+  async gitDiffToRemote(params: {
+    cwd: string;
+  }): Promise<unknown> {
+    return this.client.request("gitDiffToRemote", params);
+  }
+
   async readSkillFile(path: string): Promise<unknown> {
     return this.client.request("fs/readFile", { path, encoding: "utf-8" });
   }
