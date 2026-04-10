@@ -125,6 +125,13 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         model: item.model,
         reasoningEffort: item.reasoningEffort,
       };
+    case "webSearch":
+      return {
+        id: item.id,
+        kind: "webSearch",
+        query: item.query,
+        action: item.action ?? null,
+      };
     default:
       return {
         id: item.id,

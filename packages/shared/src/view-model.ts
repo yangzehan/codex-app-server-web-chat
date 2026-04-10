@@ -76,6 +76,12 @@ export type ActivityCardModel =
       prompt: string | null;
       model: string | null;
       reasoningEffort: string | null;
+    }
+  | {
+      id: string;
+      kind: "webSearch";
+      query: string;
+      action: string | null;
     };
 
 export type TurnBlockModel = {

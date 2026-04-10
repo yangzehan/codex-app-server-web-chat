@@ -2765,3 +2765,42 @@ textarea {
 .collab-agent__label {
   color: var(--text-secondary);
 }
+
+/* Web Search Card Styles */
+.activity-card__web-search {
+  background: var(--surface-secondary);
+  border-radius: 8px;
+  padding: 12px;
+  border-left: 3px solid var(--info);
+}
+
+.web-search__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.web-search__icon {
+  font-size: 14px;
+}
+
+.web-search__label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--info);
+  font-weight: 500;
+}
+
+.web-search__query {
+  font-size: 14px;
+  color: var(--text-primary);
+  font-style: italic;
+}
+
+.web-search__action {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
