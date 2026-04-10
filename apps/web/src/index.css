@@ -2723,3 +2723,45 @@ textarea {
   color: var(--text-muted);
   font-family: ui-monospace, monospace;
 }
+
+/* Collab Agent Card Styles */
+.activity-card__collab-agent {
+  background: linear-gradient(135deg, var(--surface-secondary) 0%, var(--surface-tertiary) 100%);
+  border-radius: 8px;
+  padding: 12px;
+  border-left: 3px solid var(--accent);
+}
+
+.collab-agent__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.collab-agent__icon {
+  font-size: 16px;
+}
+
+.collab-agent__tool {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.collab-agent__status {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.collab-agent__agents,
+.collab-agent__model {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.collab-agent__label {
+  color: var(--text-secondary);
+}

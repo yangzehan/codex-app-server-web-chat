@@ -76,4 +76,7 @@ export type SkillInterface = import("../../../exp/codex-app-server-scheam/v2/Ski
 export type SkillScope = import("../../../exp/codex-app-server-scheam/v2/SkillScope").SkillScope;
 export type DynamicToolCallStatus =
   import("../../../exp/codex-app-server-scheam/v2/DynamicToolCallStatus").DynamicToolCallStatus;
+export type CollabAgentTool = import("../../../exp/codex-app-server-scheam/v2/CollabAgentTool").CollabAgentTool;
+export type CollabAgentToolCallStatus =
+  import("../../../exp/codex-app-server-scheam/v2/CollabAgentToolCallStatus").CollabAgentToolCallStatus;
   import("../../../exp/codex-app-server-scheam/v2/DynamicToolCallStatus").DynamicToolCallStatus;

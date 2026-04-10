@@ -113,6 +113,18 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
         success: item.success,
         durationMs: item.durationMs,
       };
+    case "collabAgentToolCall":
+      return {
+        id: item.id,
+        kind: "collabAgentToolCall",
+        tool: item.tool,
+        status: item.status,
+        senderThreadId: item.senderThreadId,
+        receiverThreadIds: item.receiverThreadIds,
+        prompt: item.prompt,
+        model: item.model,
+        reasoningEffort: item.reasoningEffort,
+      };
     default:
       return {
         id: item.id,
