@@ -8,6 +8,14 @@ const STATUS_COLORS: Record<McpToolCallStatus, string> = {
   failed: "var(--error)",
 };
 
+function formatJson(str: string): string {
+  try {
+    return JSON.stringify(JSON.parse(str), null, 2);
+  } catch {
+    return str;
+  }
+}
+
 export function McpToolCallCard({
   server,
   tool,
@@ -41,6 +49,22 @@ export function McpToolCallCard({
       </div>
       {durationMs !== null && (
         <div className="mcp-tool-call__duration">{durationMs}ms</div>
+      )}
+      <details className="mcp-tool-call__details">
+        <summary className="mcp-tool-call__summary">Arguments</summary>
+        <pre className="mcp-tool-call__json">{formatJson(args)}</pre>
+      </details>
+      {result !== null && (
+        <details className="mcp-tool-call__details">
+          <summary className="mcp-tool-call__summary">Result</summary>
+          <pre className="mcp-tool-call__json mcp-tool-call__json--success">{formatJson(result)}</pre>
+        </details>
+      )}
+      {error !== null && (
+        <details className="mcp-tool-call__details">
+          <summary className="mcp-tool-call__summary">Error</summary>
+          <pre className="mcp-tool-call__json mcp-tool-call__json--error">{error}</pre>
+        </details>
       )}
     </div>
   );
