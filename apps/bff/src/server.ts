@@ -29,6 +29,10 @@ type AppAdapter = {
   respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void>;
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
+  listPlugins(params?: { cwds?: string[]; forceRemoteSync?: boolean }): Promise<unknown>;
+  readPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
+  installPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
+  uninstallPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
 };
 
 type AppRouter = {
