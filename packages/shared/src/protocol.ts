@@ -81,3 +81,22 @@ export type PluginUninstallParams = import("../../../exp/codex-app-server-scheam
 export type PluginDetail = import("../../../exp/codex-app-server-scheam/v2/PluginDetail").PluginDetail;
 export type AppsListParams = import("../../../exp/codex-app-server-scheam/v2/AppsListParams").AppsListParams;
 export type GetAccountParams = import("../../../exp/codex-app-server-scheam/v2/GetAccountParams").GetAccountParams;
+export type DynamicToolCallStatus =
+  import("../../../exp/codex-app-server-scheam/v2/DynamicToolCallStatus").DynamicToolCallStatus;
+export type ThreadForkParams = import("../../../exp/codex-app-server-scheam/v2/ThreadForkParams").ThreadForkParams;
+export type ThreadForkResponse = import("../../../exp/codex-app-server-scheam/v2/ThreadForkResponse").ThreadForkResponse;
+export type CollabAgentTool = import("../../../exp/codex-app-server-scheam/v2/CollabAgentTool").CollabAgentTool;
+export type CollabAgentToolCallStatus =
+  import("../../../exp/codex-app-server-scheam/v2/CollabAgentToolCallStatus").CollabAgentToolCallStatus;
+export type GetAccountRateLimitsResponse =
+  import("../../../exp/codex-app-server-scheam/v2/GetAccountRateLimitsResponse").GetAccountRateLimitsResponse;
+export type RateLimitSnapshot = import("../../../exp/codex-app-server-scheam/v2/RateLimitSnapshot").RateLimitSnapshot;
+export type RateLimitWindow = import("../../../exp/codex-app-server-scheam/v2/RateLimitWindow").RateLimitWindow;
+export type ThreadShellCommandParams = import("../../../exp/codex-app-server-scheam/v2/ThreadShellCommandParams").ThreadShellCommandParams;
+export type ModelListParams = import("../../../exp/codex-app-server-scheam/v2/ModelListParams").ModelListParams;
+export type ModelListResponse = import("../../../exp/codex-app-server-scheam/v2/ModelListResponse").ModelListResponse;
+export type Model = import("../../../exp/codex-app-server-scheam/v2/Model").Model;
+export type ReasoningSummaryPartAddedNotification =
+  import("../../../exp/codex-app-server-scheam/v2/ReasoningSummaryPartAddedNotification").ReasoningSummaryPartAddedNotification;
+export type RawResponseItemCompletedNotification =
+  import("../../../exp/codex-app-server-scheam/v2/RawResponseItemCompletedNotification").RawResponseItemCompletedNotification;
