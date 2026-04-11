@@ -3024,3 +3024,116 @@ textarea {
   border-radius: 4px;
   margin-top: 4px;
 }
+
+/* Models Page */
+.models-page {
+  padding: 20px;
+}
+
+.models-page-header {
+  margin-bottom: 24px;
+}
+
+.models-page-header h2 {
+  margin-bottom: 8px;
+}
+
+.models-page-description {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.models-page-loading,
+.models-page-error,
+.models-page-empty {
+  padding: 40px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.models-page-error {
+  color: var(--error);
+}
+
+.models-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+/* Model Card */
+.model-card {
+  background: var(--surface-secondary);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.model-card:hover {
+  border-color: var(--border-hover);
+  background: var(--surface-secondary-hover);
+}
+
+.model-card:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.model-card--selected {
+  border-color: var(--accent);
+  background: var(--surface-secondary-active);
+}
+
+.model-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.model-card-name {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.model-card-badge {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.model-card-badge--hidden {
+  background: var(--surface-tertiary);
+  color: var(--text-secondary);
+}
+
+.model-card-description {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.model-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.model-card-id {
+  font-family: monospace;
+}
+
+.model-card-reasoning {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
