@@ -11,4 +11,8 @@ export type UiEvent =
   | { type: "server_request_pending"; threadId: string; request: PendingServerRequest }
   | { type: "server_request_resolved"; threadId: string; requestId: string }
   | { type: "thread_stream_error"; threadId: string; message: string }
-  | { type: "mcp_list"; threadId: string; mcps: McpServerStatus[] };
+  | { type: "mcp_list"; threadId: string; mcps: McpServerStatus[] }
+  | { type: "skills_changed"; threadId: string }
+  | { type: "guardian_review_started"; threadId: string; turnId: string; targetItemId: string; review: string }
+  | { type: "guardian_review_completed"; threadId: string; turnId: string; targetItemId: string }
+  | { type: "windows_world_writable_warning"; samplePaths: string[]; extraCount: number };
