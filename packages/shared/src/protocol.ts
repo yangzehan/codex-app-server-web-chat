@@ -89,3 +89,5 @@ export type ThreadShellCommandParams = import("../../../exp/codex-app-server-sch
 export type ModelListParams = import("../../../exp/codex-app-server-scheam/v2/ModelListParams").ModelListParams;
 export type ModelListResponse = import("../../../exp/codex-app-server-scheam/v2/ModelListResponse").ModelListResponse;
 export type Model = import("../../../exp/codex-app-server-scheam/v2/Model").Model;
+export type ReasoningSummaryPartAddedNotification =
+  import("../../../exp/codex-app-server-scheam/v2/ReasoningSummaryPartAddedNotification").ReasoningSummaryPartAddedNotification;
