@@ -1,4 +1,5 @@
 import type { Thread, ThreadItem } from "./protocol";
+import type { ResponseItem } from "../../../exp/codex-app-server-scheam/ResponseItem";
 import type { UiEvent } from "./ui-events";
 import type {
   ActivityCardModel,
@@ -173,6 +174,75 @@ export function projectThreadItemToActivityCard(item: ThreadItem): ActivityCardM
     default:
       // Handle unknown types (via `as any` casting) by returning null
       return null;
+  }
+}
+
+/**
+ * Project a ResponseItem to an ActivityCardModel.
+ * ResponseItem is used in rawResponseItem/completed notifications.
+ * Unlike ThreadItem, ResponseItem is a different union type with some overlapping variants.
+ */
+export function projectResponseItemToActivityCard(item: ResponseItem, itemId: string): ActivityCardModel | null {
+  switch (item.type) {
+    case "message":
+      // message type contains content array, could be projected to text display
+      // Currently returns null as there's no suitable card type for raw message
+      return null;
+    case "reasoning":
+      // Extract text from summary and content items
+      const summaryText = item.summary.map((s) => s.text ?? "").filter(Boolean);
+      const contentText = item.content?.map((c) => ("text" in c ? c.text : "")).filter(Boolean) ?? [];
+      return {
+        id: itemId,
+        kind: "reasoning",
+        summary: summaryText,
+        content: contentText,
+      };
+    case "local_shell_call":
+      // Local shell call - project to commandExecution card
+      const shellAction = item.action?.type === "exec" ? item.action : null;
+      return {
+        id: itemId,
+        kind: "commandExecution",
+        command: shellAction?.command.join(" ") ?? "",
+        cwd: shellAction?.working_directory ?? "",
+        status: item.status === "completed" ? "completed" : "inProgress",
+        output: "",
+        exitCode: null,
+        durationMs: null,
+      };
+    case "function_call":
+      // Function call - project to fallback card with itemType
+      return {
+        id: itemId,
+        kind: "fallback",
+        itemType: "function_call",
+      };
+    case "image_generation_call":
+      // Image generation call - project to imageGeneration card
+      return {
+        id: itemId,
+        kind: "imageGeneration",
+        status: item.status,
+        revisedPrompt: item.revised_prompt ?? null,
+        result: item.result,
+        savedPath: null,
+      };
+    case "web_search_call":
+      // Web search call - project to webSearch card
+      const searchAction = item.action?.type === "search" ? item.action : null;
+      return {
+        id: itemId,
+        kind: "webSearch",
+        query: searchAction?.query ?? "",
+        action: item.action ? JSON.stringify(item.action) : null,
+      };
+    default:
+      return {
+        id: itemId,
+        kind: "fallback",
+        itemType: item.type,
+      };
   }
 }
 
