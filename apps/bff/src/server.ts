@@ -13,6 +13,7 @@ import { registerServerRequestRoutes } from "./routes/server-requests";
 import { registerLogRoutes } from "./routes/logs";
 import { registerSkillsRoutes } from "./routes/skills";
 import { registerMcpRoutes } from "./routes/mcp";
+import { registerPluginsRoutes } from "./routes/plugins";
 import { handleThreadStream } from "./routes/stream";
 
 type AppAdapter = {
@@ -51,6 +52,7 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   registerLogRoutes(app, options.logger);
   registerSkillsRoutes(app, options.adapter);
   registerMcpRoutes(app, options.adapter);
+  registerPluginsRoutes(app, options.adapter);
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);
   });
