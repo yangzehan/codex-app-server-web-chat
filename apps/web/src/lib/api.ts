@@ -233,6 +233,27 @@ export async function commandExecResize(params: {
   return response.json();
 }
 
+// Thread Shell Command
+export async function executeShellCommand(
+  threadId: string,
+  command: string
+): Promise<unknown> {
+  const response = await fetch(
+    `/api/threads/${encodeURIComponent(threadId)}/shell`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command }),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to execute shell command: ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
 // Feedback
 export async function feedbackUpload(params: {
   classification: string;
