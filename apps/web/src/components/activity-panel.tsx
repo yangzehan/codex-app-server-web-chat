@@ -12,9 +12,6 @@ import { CollabAgentCard } from "./activity-cards/collab-agent-card";
 import { WebSearchCard } from "./activity-cards/web-search-card";
 import { ImageViewCard } from "./activity-cards/image-view-card";
 import { ImageGenerationCard } from "./activity-cards/image-generation-card";
-import { ReviewModeCard } from "./activity-cards/review-mode-card";
-import { ContextCompactionCard } from "./activity-cards/context-compaction-card";
-import { HookPromptCard } from "./activity-cards/hook-prompt-card";
 import { getActivityEyebrow, getActivityKindLabel, getThoughtHeading, getThoughtSummary } from "./activity-copy";
 
 function renderCard(card: ActivityCardModel) {
@@ -45,13 +42,6 @@ function renderCard(card: ActivityCardModel) {
       return <ImageViewCard {...card} />;
     case "imageGeneration":
       return <ImageGenerationCard {...card} />;
-    case "enteredReviewMode":
-    case "exitedReviewMode":
-      return <ReviewModeCard kind={card.kind} review={card.review} />;
-    case "contextCompaction":
-      return <ContextCompactionCard />;
-    case "hookPrompt":
-      return <HookPromptCard fragments={card.fragments} />;
   }
 }
 

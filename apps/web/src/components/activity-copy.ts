@@ -8,6 +8,16 @@ const activityKindLabels: Record<ActivityCardModel["kind"], string> = {
   error: "Errors",
   fallback: "Events",
   mcpList: "MCP Servers",
+  mcpToolCall: "MCP Tool",
+  dynamicToolCall: "Dynamic Tool",
+  collabAgentToolCall: "Collab Agent",
+  webSearch: "Web Search",
+  imageView: "Image View",
+  imageGeneration: "Image Generation",
+  hookPrompt: "Hook Prompt",
+  enteredReviewMode: "Review Mode",
+  exitedReviewMode: "Review Mode",
+  contextCompaction: "Context Compaction",
 };
 
 function truncate(value: string, maxLength: number) {
