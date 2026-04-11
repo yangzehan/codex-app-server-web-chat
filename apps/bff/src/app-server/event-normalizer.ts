@@ -77,6 +77,18 @@ export class CodexEventNormalizer {
             params.delta,
           ),
         ];
+      case "item/reasoning/summaryPartAdded":
+        this.reasoningTurnIds.add(params.turnId);
+        return [
+          this.upsertReasoningCard(
+            params.threadId,
+            params.turnId,
+            params.itemId,
+            "summary",
+            params.summaryIndex,
+            "", // summaryPartAdded doesn't have delta, just creates an empty slot
+          ),
+        ];
       case "item/reasoning/textDelta":
         this.reasoningTurnIds.add(params.turnId);
         return [
