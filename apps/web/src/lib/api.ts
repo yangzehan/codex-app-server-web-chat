@@ -181,6 +181,23 @@ export async function fetchAccountRateLimits(): Promise<unknown> {
 
 export { subscribeThreadStream, type ThreadStreamSubscription };
 
+// Experimental Features
+export async function listExperimentalFeatures(): Promise<unknown> {
+  const response = await fetch("/api/experimental-features");
+  return response.json();
+}
+
+export async function setExperimentalFeatureEnablement(
+  enablement: Record<string, boolean>
+): Promise<unknown> {
+  const response = await fetch("/api/experimental-features/enablement", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enablement }),
+  });
+  return response.json();
+}
+
 // Command Execution
 export async function commandExec(params: {
   command: string[];
