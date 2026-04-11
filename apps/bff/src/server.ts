@@ -13,6 +13,8 @@ import { registerServerRequestRoutes } from "./routes/server-requests";
 import { registerLogRoutes } from "./routes/logs";
 import { registerSkillsRoutes } from "./routes/skills";
 import { registerMcpRoutes } from "./routes/mcp";
+import { registerPluginsRoutes } from "./routes/plugins";
+import { registerAccountRoutes } from "./routes/account";
 import { handleThreadStream } from "./routes/stream";
 
 type AppAdapter = {
@@ -28,6 +30,13 @@ type AppAdapter = {
   respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void>;
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
+  listPlugins(params?: { cwds?: string[]; forceRemoteSync?: boolean }): Promise<unknown>;
+  readPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
+  installPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
+  uninstallPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
+  getAccount(params: { refreshToken: boolean }): Promise<unknown>;
+  loginAccount(params: { loginId?: string }): Promise<unknown>;
+  logoutAccount(): Promise<unknown>;
 };
 
 type AppRouter = {
@@ -51,6 +60,8 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   registerLogRoutes(app, options.logger);
   registerSkillsRoutes(app, options.adapter);
   registerMcpRoutes(app, options.adapter);
+  registerPluginsRoutes(app, options.adapter);
+  registerAccountRoutes(app, options.adapter);
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);
   });

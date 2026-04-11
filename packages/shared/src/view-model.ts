@@ -45,6 +45,19 @@ export type ActivityCardModel =
       id: string;
       kind: "mcpList";
       mcps: McpServerStatus[];
+    }
+  | {
+      id: string;
+      kind: "guardianReview";
+      targetItemId: string;
+      review: string;
+      status: "pending" | "approved" | "rejected";
+    }
+  | {
+      id: string;
+      kind: "windowsWarning";
+      samplePaths: string[];
+      extraCount: number;
     };
 
 export type TurnBlockModel = {

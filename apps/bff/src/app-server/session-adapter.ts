@@ -105,6 +105,38 @@ export class CodexSessionAdapter {
     return this.client.request("mcpServerStatus/list", {});
   }
 
+  async listPlugins(params?: { cwds?: string[]; forceRemoteSync?: boolean }): Promise<unknown> {
+    return this.client.request("plugin/list", params ?? {});
+  }
+
+  async readPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown> {
+    return this.client.request("plugin/read", params);
+  }
+
+  async installPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown> {
+    return this.client.request("plugin/install", params);
+  }
+
+  async uninstallPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown> {
+    return this.client.request("plugin/uninstall", params);
+  }
+
+  async listApps(params?: { cursor?: string; limit?: number; threadId?: string; forceRefetch?: boolean }): Promise<unknown> {
+    return this.client.request("app/list", params ?? {});
+  }
+
+  async getAccount(params: { refreshToken: boolean }): Promise<unknown> {
+    return this.client.request("account/read", params);
+  }
+
+  async loginAccount(params: { loginId?: string }): Promise<unknown> {
+    return this.client.request("account/login/start", params);
+  }
+
+  async logoutAccount(): Promise<unknown> {
+    return this.client.request("account/logout", {});
+  }
+
   async readSkillFile(path: string): Promise<unknown> {
     return this.client.request("fs/readFile", { path, encoding: "utf-8" });
   }
