@@ -86,3 +86,6 @@ export type GetAccountRateLimitsResponse =
 export type RateLimitSnapshot = import("../../../exp/codex-app-server-scheam/v2/RateLimitSnapshot").RateLimitSnapshot;
 export type RateLimitWindow = import("../../../exp/codex-app-server-scheam/v2/RateLimitWindow").RateLimitWindow;
 export type ThreadShellCommandParams = import("../../../exp/codex-app-server-scheam/v2/ThreadShellCommandParams").ThreadShellCommandParams;
+export type ModelListParams = import("../../../exp/codex-app-server-scheam/v2/ModelListParams").ModelListParams;
+export type ModelListResponse = import("../../../exp/codex-app-server-scheam/v2/ModelListResponse").ModelListResponse;
+export type Model = import("../../../exp/codex-app-server-scheam/v2/Model").Model;
