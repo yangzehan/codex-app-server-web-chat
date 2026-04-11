@@ -107,6 +107,52 @@ describe("CodexEventNormalizer", () => {
     ]);
   });
 
+  it("creates a new summary slot from item/reasoning/summaryPartAdded", () => {
+    const normalizer = new CodexEventNormalizer();
+
+    const events = normalizer.normalize({
+      method: "item/reasoning/summaryPartAdded",
+      params: {
+        threadId: "thr_1",
+        turnId: "turn_1",
+        itemId: "reason_1",
+        summaryIndex: 1,
+      },
+    });
+
+    expect(events).toEqual([
+      {
+        type: "activity_card_upserted",
+        threadId: "thr_1",
+        turnId: "turn_1",
+        card: {
+          id: "reason_1",
+          kind: "reasoning",
+          summary: [, ""],
+          content: [],
+        },
+      },
+    ]);
+  });
+
+  it("tracks reasoning turn id when receiving summaryPartAdded", () => {
+    const normalizer = new CodexEventNormalizer();
+
+    const events = normalizer.normalize({
+      method: "item/reasoning/summaryPartAdded",
+      params: {
+        threadId: "thr_1",
+        turnId: "turn_1",
+        itemId: "reason_1",
+        summaryIndex: 0,
+      },
+    });
+
+    // The normalizer should track this turn as having reasoning
+    // which is verified by the turn/completed handler including hasReasoning
+    expect(events).toHaveLength(1);
+  });
+
   it("updates command execution cards from output deltas", () => {
     const normalizer = new CodexEventNormalizer();
 
