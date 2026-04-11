@@ -126,6 +126,43 @@ export class CodexEventNormalizer {
             requestId: params.requestId,
           },
         ];
+      case "thread/status/changed":
+        return [
+          {
+            type: "thread_status_changed",
+            threadId: params.threadId,
+            status: params.status,
+          },
+        ];
+      case "thread/name/updated":
+        return [
+          {
+            type: "thread_name_updated",
+            threadId: params.threadId,
+            name: params.threadName ?? null,
+          },
+        ];
+      case "thread/archived":
+        return [
+          {
+            type: "thread_archived",
+            threadId: params.threadId,
+          },
+        ];
+      case "thread/unarchived":
+        return [
+          {
+            type: "thread_unarchived",
+            threadId: params.threadId,
+          },
+        ];
+      case "thread/closed":
+        return [
+          {
+            type: "thread_closed",
+            threadId: params.threadId,
+          },
+        ];
       default:
         return [];
     }
