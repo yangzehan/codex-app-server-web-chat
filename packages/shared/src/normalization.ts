@@ -482,5 +482,10 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
         ],
       };
     }
+    case "skills_changed":
+    case "guardian_review_started":
+    case "guardian_review_completed":
+    case "windows_world_writable_warning":
+      return currentThread;
   }
 }

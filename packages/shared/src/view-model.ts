@@ -1,4 +1,4 @@
-import type { CommandExecutionStatus, FileUpdateChange, PatchApplyStatus, TurnStatus } from "./protocol";
+import type { CommandExecutionStatus, DynamicToolCallStatus, FileUpdateChange, McpToolCallStatus, PatchApplyStatus, TurnStatus, CollabAgentTool, CollabAgentToolCallStatus } from "./protocol";
 import type { McpServerStatus } from "./mcp";
 
 export type ActivityCardModel =
@@ -58,6 +58,56 @@ export type ActivityCardModel =
       kind: "windowsWarning";
       samplePaths: string[];
       extraCount: number;
+    }
+  | {
+      id: string;
+      kind: "mcpToolCall";
+      server: string;
+      tool: string;
+      status: McpToolCallStatus;
+      arguments: string;
+      result: string | null;
+      error: string | null;
+      durationMs: number | null;
+    }
+  | {
+      id: string;
+      kind: "dynamicToolCall";
+      tool: string;
+      status: DynamicToolCallStatus;
+      arguments: string;
+      success: boolean | null;
+      durationMs: number | null;
+    }
+  | {
+      id: string;
+      kind: "collabAgentToolCall";
+      tool: CollabAgentTool;
+      status: CollabAgentToolCallStatus;
+      senderThreadId: string;
+      receiverThreadIds: string[];
+      prompt: string | null;
+      model: string | null;
+      reasoningEffort: string | null;
+    }
+  | {
+      id: string;
+      kind: "webSearch";
+      query: string;
+      action: string | null;
+    }
+  | {
+      id: string;
+      kind: "imageView";
+      path: string;
+    }
+  | {
+      id: string;
+      kind: "imageGeneration";
+      status: string;
+      revisedPrompt: string | null;
+      result: string;
+      savedPath: string | null;
     };
 
 export type TurnBlockModel = {

@@ -83,6 +83,8 @@ export type AppsListParams = import("../../../exp/codex-app-server-scheam/v2/App
 export type GetAccountParams = import("../../../exp/codex-app-server-scheam/v2/GetAccountParams").GetAccountParams;
 export type DynamicToolCallStatus =
   import("../../../exp/codex-app-server-scheam/v2/DynamicToolCallStatus").DynamicToolCallStatus;
+export type McpToolCallStatus =
+  import("../../../exp/codex-app-server-scheam/v2/McpToolCallStatus").McpToolCallStatus;
 export type ThreadForkParams = import("../../../exp/codex-app-server-scheam/v2/ThreadForkParams").ThreadForkParams;
 export type ThreadForkResponse = import("../../../exp/codex-app-server-scheam/v2/ThreadForkResponse").ThreadForkResponse;
 export type CollabAgentTool = import("../../../exp/codex-app-server-scheam/v2/CollabAgentTool").CollabAgentTool;
