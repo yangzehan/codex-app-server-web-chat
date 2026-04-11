@@ -133,6 +133,13 @@ export class CodexSessionAdapter {
     await this.client.request("thread/unarchive", { threadId });
   }
 
+  async executeShellCommand(threadId: string, command: string): Promise<unknown> {
+    return this.client.request("thread/shellCommand", {
+      threadId,
+      command,
+    });
+  }
+
   async ensureResumed(threadId: string): Promise<void> {
     if (this.activeThreads.has(threadId)) {
       return;

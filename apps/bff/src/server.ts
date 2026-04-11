@@ -28,6 +28,7 @@ type AppAdapter = {
   respondToServerRequest(threadId: string, requestId: string, response: unknown): Promise<void>;
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
+  executeShellCommand(threadId: string, command: string): Promise<unknown>;
   getAccountRateLimits(): Promise<unknown>;
 };
 
