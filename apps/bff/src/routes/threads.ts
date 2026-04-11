@@ -7,6 +7,7 @@ type ThreadsAdapter = {
   readThread(threadId: string): Promise<{ thread: any }>;
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
+  executeShellCommand(threadId: string, command: string): Promise<unknown>;
 };
 
 export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapter): void {
@@ -34,4 +35,18 @@ export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapt
     await adapter.unarchiveThread(request.params.threadId);
     return { success: true };
   });
+
+  app.post<{ Params: { threadId: string }; Body: { command: string } }>(
+    "/api/threads/:threadId/shell",
+    async (request, reply) => {
+      const { threadId } = request.params;
+      const { command } = request.body;
+
+      if (!command || typeof command !== "string") {
+        return reply.status(400).send({ error: "command is required" });
+      }
+
+      return adapter.executeShellCommand(threadId, command);
+    }
+  );
 }
