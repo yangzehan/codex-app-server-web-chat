@@ -91,3 +91,5 @@ export type ModelListResponse = import("../../../exp/codex-app-server-scheam/v2/
 export type Model = import("../../../exp/codex-app-server-scheam/v2/Model").Model;
 export type ReasoningSummaryPartAddedNotification =
   import("../../../exp/codex-app-server-scheam/v2/ReasoningSummaryPartAddedNotification").ReasoningSummaryPartAddedNotification;
+export type RawResponseItemCompletedNotification =
+  import("../../../exp/codex-app-server-scheam/v2/RawResponseItemCompletedNotification").RawResponseItemCompletedNotification;
