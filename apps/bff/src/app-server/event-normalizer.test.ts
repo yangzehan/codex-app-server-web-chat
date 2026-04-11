@@ -348,4 +348,112 @@ describe("CodexEventNormalizer", () => {
       },
     ]);
   });
+
+  describe("rawResponseItem/completed", () => {
+    it("should handle reasoning response item", () => {
+      const normalizer = new CodexEventNormalizer();
+      const notification = {
+        method: "rawResponseItem/completed",
+        params: {
+          threadId: "thread-1",
+          turnId: "turn-1",
+          item: {
+            type: "reasoning",
+            summary: [{ type: "summary_text", text: "Test reasoning summary" }],
+            content: [{ type: "reasoning_text", text: "Test reasoning content" }],
+            encrypted_content: null,
+          },
+        },
+      };
+
+      const events = normalizer.normalize(notification);
+
+      expect(events).toHaveLength(2);
+      expect(events[0]).toEqual({
+        type: "activity_card_upserted",
+        threadId: "thread-1",
+        turnId: "turn-1",
+        card: {
+          id: "turn-1:raw:reasoning",
+          kind: "reasoning",
+          summary: ["Test reasoning summary"],
+          content: ["Test reasoning content"],
+        },
+      });
+      expect(events[1]).toEqual({
+        type: "activity_card_completed",
+        threadId: "thread-1",
+        turnId: "turn-1",
+        cardId: "turn-1:raw:reasoning",
+      });
+    });
+
+    it("should handle image_generation_call response item", () => {
+      const normalizer = new CodexEventNormalizer();
+      const notification = {
+        method: "rawResponseItem/completed",
+        params: {
+          threadId: "thread-1",
+          turnId: "turn-1",
+          item: {
+            type: "image_generation_call",
+            id: "img-123",
+            status: "completed",
+            revised_prompt: "Improved prompt",
+            result: "path/to/image.png",
+          },
+        },
+      };
+
+      const events = normalizer.normalize(notification);
+
+      expect(events).toHaveLength(2);
+      expect(events[0].type).toBe("activity_card_upserted");
+      expect((events[0] as any).card.kind).toBe("imageGeneration");
+      expect((events[0] as any).card.status).toBe("completed");
+    });
+
+    it("should handle web_search_call response item", () => {
+      const normalizer = new CodexEventNormalizer();
+      const notification = {
+        method: "rawResponseItem/completed",
+        params: {
+          threadId: "thread-1",
+          turnId: "turn-1",
+          item: {
+            type: "web_search_call",
+            status: "completed",
+            action: { type: "search", query: "test query" },
+          },
+        },
+      };
+
+      const events = normalizer.normalize(notification);
+
+      expect(events).toHaveLength(2);
+      expect(events[0].type).toBe("activity_card_upserted");
+      expect((events[0] as any).card.kind).toBe("webSearch");
+      expect((events[0] as any).card.query).toBe("test query");
+    });
+
+    it("should return empty array for message type without suitable card", () => {
+      const normalizer = new CodexEventNormalizer();
+      const notification = {
+        method: "rawResponseItem/completed",
+        params: {
+          threadId: "thread-1",
+          turnId: "turn-1",
+          item: {
+            type: "message",
+            role: "assistant",
+            content: [{ type: "text", text: "Hello" }],
+          },
+        },
+      };
+
+      const events = normalizer.normalize(notification);
+
+      expect(events).toHaveLength(0);
+    });
+  });
 });
