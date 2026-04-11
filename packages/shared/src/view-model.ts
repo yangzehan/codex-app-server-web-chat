@@ -1,4 +1,4 @@
-import type { CommandExecutionStatus, DynamicToolCallStatus, FileUpdateChange, McpToolCallStatus, PatchApplyStatus, TurnStatus, CollabAgentTool, CollabAgentToolCallStatus } from "./protocol";
+import type { CommandExecutionStatus, DynamicToolCallStatus, ExperimentalFeature, FileUpdateChange, McpToolCallStatus, PatchApplyStatus, TurnStatus, CollabAgentTool, CollabAgentToolCallStatus } from "./protocol";
 import type { McpServerStatus } from "./mcp";
 
 export type ActivityCardModel =
@@ -188,4 +188,5 @@ export type ThreadViewModel = {
   runtime: ThreadRuntimeState;
   draftInput: string | null;
   retryableInput: string | null;
+  experimentalFeatures?: ExperimentalFeature[];
 };
