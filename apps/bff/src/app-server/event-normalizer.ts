@@ -1,5 +1,5 @@
 import type { ActivityCardModel, UiEvent } from "@codex-app-server-webchat/shared";
-import { projectThreadItemToActivityCard } from "@codex-app-server-webchat/shared";
+import { projectThreadItemToActivityCard, projectResponseItemToActivityCard } from "@codex-app-server-webchat/shared";
 
 type NotificationEnvelope = {
   method: string;
@@ -95,6 +95,8 @@ export class CodexEventNormalizer {
         return [this.upsertFileChangeCard(params.threadId, params.turnId, params.itemId, params.delta)];
       case "item/completed":
         return this.handleItemCompleted(params);
+      case "rawResponseItem/completed":
+        return this.handleRawResponseItemCompleted(params);
       case "turn/completed": {
         const turnId = params.turn.id;
         const hasReasoning = this.reasoningTurnIds.has(turnId);
@@ -307,5 +309,35 @@ export class CodexEventNormalizer {
       turnId,
       card: nextCard,
     };
+  }
+
+  private handleRawResponseItemCompleted(params: {
+    threadId: string;
+    turnId: string;
+    item: unknown;
+  }): UiEvent[] {
+    // Generate a stable ID for the response item
+    const item = params.item as { type: string };
+    const itemId = `${params.turnId}:raw:${item.type}`;
+
+    const card = projectResponseItemToActivityCard(item as any, itemId);
+    if (!card) {
+      return [];
+    }
+
+    return [
+      {
+        type: "activity_card_upserted" as const,
+        threadId: params.threadId,
+        turnId: params.turnId,
+        card,
+      },
+      {
+        type: "activity_card_completed" as const,
+        threadId: params.threadId,
+        turnId: params.turnId,
+        cardId: itemId,
+      },
+    ];
   }
 }
