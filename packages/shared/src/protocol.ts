@@ -85,3 +85,4 @@ export type GetAccountRateLimitsResponse =
   import("../../../exp/codex-app-server-scheam/v2/GetAccountRateLimitsResponse").GetAccountRateLimitsResponse;
 export type RateLimitSnapshot = import("../../../exp/codex-app-server-scheam/v2/RateLimitSnapshot").RateLimitSnapshot;
 export type RateLimitWindow = import("../../../exp/codex-app-server-scheam/v2/RateLimitWindow").RateLimitWindow;
+export type ThreadShellCommandParams = import("../../../exp/codex-app-server-scheam/v2/ThreadShellCommandParams").ThreadShellCommandParams;
