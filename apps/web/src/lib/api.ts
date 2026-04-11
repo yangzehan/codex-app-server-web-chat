@@ -172,3 +172,56 @@ export async function fetchMcpList(): Promise<McpServerStatus[]> {
 }
 
 export { subscribeThreadStream, type ThreadStreamSubscription };
+
+export async function listPlugins(params?: {
+  cwds?: string[];
+  forceRemoteSync?: boolean;
+}): Promise<unknown> {
+  const query = new URLSearchParams();
+  if (params?.cwds) query.set("cwds", params.cwds.join(","));
+  if (params?.forceRemoteSync) query.set("forceRemoteSync", "true");
+  const response = await fetch(`/api/plugins?${query}`);
+  return response.json();
+}
+
+export async function readPlugin(marketplaceName: string, marketplacePath: string): Promise<unknown> {
+  const response = await fetch(`/api/plugins/${marketplaceName}${marketplacePath}`);
+  return response.json();
+}
+
+export async function installPlugin(marketplaceName: string, marketplacePath: string): Promise<unknown> {
+  const response = await fetch("/api/plugins/install", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ marketplaceName, marketplacePath }),
+  });
+  return response.json();
+}
+
+export async function uninstallPlugin(marketplaceName: string, marketplacePath: string): Promise<unknown> {
+  const response = await fetch("/api/plugins/uninstall", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ marketplaceName, marketplacePath }),
+  });
+  return response.json();
+}
+
+export async function getAccount(): Promise<unknown> {
+  const response = await fetch("/api/account");
+  return response.json();
+}
+
+export async function loginAccount(loginId?: string): Promise<unknown> {
+  const response = await fetch("/api/account/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ loginId }),
+  });
+  return response.json();
+}
+
+export async function logoutAccount(): Promise<unknown> {
+  const response = await fetch("/api/account/logout", { method: "POST" });
+  return response.json();
+}
