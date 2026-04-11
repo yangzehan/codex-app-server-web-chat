@@ -2667,3 +2667,127 @@ textarea {
   background: rgba(255, 255, 255, 0.1);
   color: var(--text);
 }
+
+/* Plugins Page */
+.plugins-page {
+  padding: 20px;
+}
+
+.plugins-page h2 {
+  margin-bottom: 16px;
+}
+
+.plugins-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.plugin-card {
+  background: var(--surface-secondary);
+  border-radius: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+}
+
+.plugin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.plugin-name {
+  font-weight: 500;
+  font-size: 15px;
+}
+
+.plugin-marketplace {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.plugin-description {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.plugin-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.plugin-skills {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.plugin-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  border: none;
+}
+
+.plugin-btn--install {
+  background: var(--accent);
+  color: white;
+}
+
+.plugin-btn--uninstall {
+  background: var(--surface-tertiary);
+  color: var(--text-secondary);
+}
+
+/* Account Page */
+.account-page {
+  padding: 20px;
+}
+
+.account-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--surface-secondary);
+  border-radius: 8px;
+}
+
+.account-status__avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.account-status__info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.account-status__name {
+  font-weight: 500;
+}
+
+.account-status__email {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.account-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  background: var(--accent);
+  color: white;
+}
+
+.account-btn--logout {
+  background: var(--surface-tertiary);
+  color: var(--text-secondary);
+}
