@@ -117,6 +117,40 @@ export class CodexEventNormalizer {
             requestId: params.requestId,
           },
         ];
+      case "skills/changed":
+        return [
+          {
+            type: "skills_changed",
+            threadId: params.threadId ?? "",
+          },
+        ];
+      case "item/autoApprovalReview/started":
+        return [
+          {
+            type: "guardian_review_started",
+            threadId: params.threadId,
+            turnId: params.turnId,
+            targetItemId: params.targetItemId,
+            review: params.review,
+          },
+        ];
+      case "item/autoApprovalReview/completed":
+        return [
+          {
+            type: "guardian_review_completed",
+            threadId: params.threadId,
+            turnId: params.turnId,
+            targetItemId: params.targetItemId,
+          },
+        ];
+      case "windows/worldWritableWarning":
+        return [
+          {
+            type: "windows_world_writable_warning",
+            samplePaths: params.samplePaths,
+            extraCount: params.extraCount,
+          },
+        ];
       default:
         return [];
     }
