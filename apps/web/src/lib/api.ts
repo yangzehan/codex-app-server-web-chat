@@ -1,5 +1,6 @@
 import type {
   McpServerStatus,
+  Model,
   PendingServerRequest,
   Thread,
   ThreadListResponse,
@@ -306,5 +307,24 @@ export async function gitDiffToRemote(params: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(params),
   });
+  return response.json();
+}
+
+// Models
+export async function fetchModels(params?: {
+  cursor?: string;
+  limit?: number;
+  includeHidden?: boolean;
+}): Promise<{ data: Model[]; nextCursor: string | null }> {
+  const query = new URLSearchParams();
+  if (params?.cursor) query.set("cursor", params.cursor);
+  if (params?.limit) query.set("limit", String(params.limit));
+  if (params?.includeHidden) query.set("includeHidden", "true");
+
+  const url = `/api/models${query.toString() ? "?" + query.toString() : ""}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch models: ${response.statusText}`);
+  }
   return response.json();
 }
