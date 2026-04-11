@@ -85,3 +85,8 @@ export type GetAccountRateLimitsResponse =
   import("../../../exp/codex-app-server-scheam/v2/GetAccountRateLimitsResponse").GetAccountRateLimitsResponse;
 export type RateLimitSnapshot = import("../../../exp/codex-app-server-scheam/v2/RateLimitSnapshot").RateLimitSnapshot;
 export type RateLimitWindow = import("../../../exp/codex-app-server-scheam/v2/RateLimitWindow").RateLimitWindow;
+export type ExperimentalFeatureListResponse = import("../../../exp/codex-app-server-scheam/v2/ExperimentalFeatureListResponse").ExperimentalFeatureListResponse;
+export type experimentalFeatureEnablementSetParams = import("../../../exp/codex-app-server-scheam/v2/ExperimentalFeatureEnablementSetParams").ExperimentalFeatureEnablementSetParams;
+export type ExperimentalFeatureEnablementSetResponse = import("../../../exp/codex-app-server-scheam/v2/ExperimentalFeatureEnablementSetResponse").ExperimentalFeatureEnablementSetResponse;
+export type ExperimentalFeature = import("../../../exp/codex-app-server-scheam/v2/ExperimentalFeature").ExperimentalFeature;
+export type ExperimentalFeatureStage = import("../../../exp/codex-app-server-scheam/v2/ExperimentalFeatureStage").ExperimentalFeatureStage;
