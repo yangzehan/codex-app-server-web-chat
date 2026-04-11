@@ -105,6 +105,14 @@ export class CodexSessionAdapter {
     return this.client.request("mcpServerStatus/list", {});
   }
 
+  async listExperimentalFeatures(): Promise<unknown> {
+    return this.client.request("experimentalFeatures/list", {});
+  }
+
+  async setExperimentalFeatureEnablement(params: { enablement: Record<string, boolean> }): Promise<unknown> {
+    return this.client.request("experimentalFeatures/enablement/set", params);
+  }
+
   async readSkillFile(path: string): Promise<unknown> {
     return this.client.request("fs/readFile", { path, encoding: "utf-8" });
   }
