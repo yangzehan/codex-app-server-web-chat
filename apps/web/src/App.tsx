@@ -382,6 +382,20 @@ export default function App() {
           <div className="header-actions">
             <McpMenu onNavigate={navigate} />
             <SkillsMenu onNavigate={navigate} />
+            <button
+              className="header-action-btn"
+              onClick={() => navigate("/plugins")}
+              title="Plugins"
+            >
+              Plugins
+            </button>
+            <button
+              className="header-action-btn"
+              onClick={() => navigate("/account")}
+              title="Account"
+            >
+              Account
+            </button>
             <ArchiveMenu
               archivedThreads={archivedThreads}
               isLoading={isLoadingThreads}
