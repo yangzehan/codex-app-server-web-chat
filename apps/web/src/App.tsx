@@ -26,10 +26,12 @@ import { SkillsPage } from "./pages/skills-page";
 import { SkillDetailPage } from "./pages/skill-detail-page";
 import { McpPage } from "./pages/mcp-page";
 import { McpDetailPage } from "./pages/mcp-detail-page";
+import { PluginsPage } from "./pages/plugins-page";
+import { AccountPage } from "./pages/account-page";
 import { McpModal } from "./components/mcp-modal";
 import { SkillsModal } from "./components/skills-modal";
 
-type Route = { type: "home" } | { type: "logs" } | { type: "skills" } | { type: "skillDetail"; skillName: string; cwd: string } | { type: "mcp" } | { type: "mcpDetail"; serverName: string };
+type Route = { type: "home" } | { type: "logs" } | { type: "skills" } | { type: "skillDetail"; skillName: string; cwd: string } | { type: "mcp" } | { type: "mcpDetail"; serverName: string } | { type: "plugins" } | { type: "account" };
 
 const DEFAULT_RUNTIME: ThreadRuntimeState = {
   connection: "idle",
@@ -97,6 +99,8 @@ export default function App() {
   const currentPage = path === "/logs" ? "logs"
     : path === "/skills" ? "skills"
     : path === "/mcp" ? "mcp"
+    : path === "/plugins" ? "plugins"
+    : path === "/account" ? "account"
     : path.match(/^\/skills\/(.+)\/(.+)$/) ? "skillDetail"
     : path.match(/^\/mcp\/(.+)$/) ? "mcpDetail"
     : "home";
@@ -144,6 +148,14 @@ export default function App() {
 
   if (currentPage === "mcpDetail" && mcpDetailParams) {
     return <McpDetailPage serverName={mcpDetailParams.serverName} />;
+  }
+
+  if (currentPage === "plugins") {
+    return <PluginsPage />;
+  }
+
+  if (currentPage === "account") {
+    return <AccountPage />;
   }
 
   const activeThread = activeThreadId ? threadDetails[activeThreadId] ?? null : null;
