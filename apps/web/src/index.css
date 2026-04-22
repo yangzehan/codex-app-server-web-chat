@@ -2841,3 +2841,48 @@ textarea {
   font-size: 14px;
   color: var(--text-muted);
 }
+
+/* Credits Card */
+.credits-card {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+}
+
+.credits-card h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.credits-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.credits-card__status {
+  display: flex;
+  align-items: center;
+}
+
+.credits-card__badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.credits-card__badge--unlimited { background: #22c55e; color: white; }
+.credits-card__badge--active { background: #3b82f6; color: white; }
+.credits-card__badge--empty { background: #6b7280; color: white; }
+
+.credits-card__balance {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
