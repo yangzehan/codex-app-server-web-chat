@@ -228,5 +228,8 @@ export async function logoutAccount(): Promise<unknown> {
 
 export async function getAccountRateLimits(): Promise<unknown> {
   const response = await fetch("/api/account/rateLimits");
+  if (!response.ok) {
+    throw new Error(`Failed to fetch account rate limits: ${response.statusText}`);
+  }
   return response.json();
 }
