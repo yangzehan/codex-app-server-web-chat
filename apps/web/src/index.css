@@ -2795,6 +2795,17 @@ textarea {
   opacity: 0.9;
 }
 
+.login-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.account-page__error {
+  color: var(--color-destructive, #ef4444);
+  font-size: 14px;
+  margin: 8px 0;
+}
+
 .spinner {
   width: 32px;
   height: 32px;

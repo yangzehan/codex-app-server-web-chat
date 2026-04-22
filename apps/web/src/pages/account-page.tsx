@@ -1,9 +1,15 @@
 import { useEffect, useState } from "react";
-import { getAccount, getAccountRateLimits, logoutAccount } from "../lib/api";
+import { getAccount, getAccountRateLimits, loginAccount, logoutAccount } from "../lib/api";
 import { AccountCard } from "../components/account-card";
 import { RateLimitCard } from "../components/rate-limit-card";
 import { CreditsCard } from "../components/credits-card";
 import { ApiKeyCard } from "../components/api-key-card";
+
+type LoginResult =
+  | { type: "apiKey" }
+  | { type: "chatgpt"; loginId: string; authUrl: string }
+  | { type: "chatgptDeviceCode"; loginId: string; verificationUrl: string; userCode: string }
+  | { type: "chatgptAuthTokens" };
 
 interface AccountData {
   type: "apiKey" | "chatgpt";
@@ -31,8 +37,10 @@ export function AccountPage() {
   const [account, setAccount] = useState<AccountData | null>(null);
   const [rateLimits, setRateLimits] = useState<RateLimitsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  useEffect(() => {
+  const fetchAccountData = () => {
     Promise.all([getAccount(), getAccountRateLimits()])
       .then(([accountData, rateLimitsData]: [any, any]) => {
         setAccount(accountData.account ?? null);
@@ -42,14 +50,46 @@ export function AccountPage() {
       .catch(() => {
         setLoading(false);
       });
+  };
+
+  useEffect(() => {
+    fetchAccountData();
   }, []);
 
   const handleBack = () => {
     window.location.href = "/";
   };
 
-  const handleLogin = () => {
-    window.location.href = "/";
+  const handleLogin = async () => {
+    setIsLoggingIn(true);
+    setLoginError(null);
+
+    try {
+      const result = await loginAccount() as LoginResult;
+
+      switch (result.type) {
+        case "apiKey":
+          // API key login is immediate, refresh account data
+          fetchAccountData();
+          break;
+        case "chatgpt":
+          // Open OAuth URL in new tab
+          window.open(result.authUrl, "_blank");
+          break;
+        case "chatgptDeviceCode":
+          // Show device code - for now just show an alert
+          alert(`Please visit ${result.verificationUrl} and enter code: ${result.userCode}`);
+          break;
+        case "chatgptAuthTokens":
+          // Tokens provided directly, refresh account data
+          fetchAccountData();
+          break;
+      }
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : "Login failed");
+    } finally {
+      setIsLoggingIn(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -80,8 +120,9 @@ export function AccountPage() {
         </div>
         <div className="account-page__not-logged-in">
           <p>You are not logged in.</p>
-          <button onClick={handleLogin} className="login-btn">
-            Login
+          {loginError && <p className="account-page__error">{loginError}</p>}
+          <button onClick={handleLogin} className="login-btn" disabled={isLoggingIn}>
+            {isLoggingIn ? "Logging in..." : "Login"}
           </button>
         </div>
       </div>
