@@ -137,6 +137,10 @@ export class CodexSessionAdapter {
     return this.client.request("account/logout", {});
   }
 
+  async getAccountRateLimits(): Promise<unknown> {
+    return this.client.request("account/rateLimits/read", {});
+  }
+
   async readSkillFile(path: string): Promise<unknown> {
     return this.client.request("fs/readFile", { path, encoding: "utf-8" });
   }

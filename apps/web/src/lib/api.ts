@@ -225,3 +225,8 @@ export async function logoutAccount(): Promise<unknown> {
   const response = await fetch("/api/account/logout", { method: "POST" });
   return response.json();
 }
+
+export async function getAccountRateLimits(): Promise<unknown> {
+  const response = await fetch("/api/account/rateLimits");
+  return response.json();
+}

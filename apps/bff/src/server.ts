@@ -35,6 +35,7 @@ type AppAdapter = {
   installPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
   uninstallPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
   getAccount(params: { refreshToken: boolean }): Promise<unknown>;
+  getAccountRateLimits(): Promise<unknown>;
   loginAccount(params: { loginId?: string }): Promise<unknown>;
   logoutAccount(): Promise<unknown>;
 };
