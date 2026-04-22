@@ -39,6 +39,9 @@ export function AccountPage() {
   const [loading, setLoading] = useState(true);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [showApiKeyInput, setShowApiKeyInput] = useState(false);
+  const [apiKeyInput, setApiKeyInput] = useState("");
+  const [deviceCode, setDeviceCode] = useState<{ url: string; code: string } | null>(null);
 
   const fetchAccountData = () => {
     Promise.all([getAccount(), getAccountRateLimits()])
@@ -60,33 +63,52 @@ export function AccountPage() {
     window.location.href = "/";
   };
 
-  const handleLogin = async () => {
+  const handleLoginWithChatGPT = async () => {
     setIsLoggingIn(true);
     setLoginError(null);
 
     try {
-      const result = await loginAccount() as LoginResult;
+      const result = await loginAccount({ type: "chatgpt" }) as LoginResult;
 
       switch (result.type) {
-        case "apiKey":
-          // API key login is immediate, refresh account data
-          fetchAccountData();
-          break;
         case "chatgpt":
           // Open OAuth URL in new tab
           window.open(result.authUrl, "_blank");
           break;
         case "chatgptDeviceCode":
-          // Show device code - for now just show an alert
-          alert(`Please visit ${result.verificationUrl} and enter code: ${result.userCode}`);
+          setDeviceCode({ url: result.verificationUrl, code: result.userCode });
           break;
-        case "chatgptAuthTokens":
-          // Tokens provided directly, refresh account data
-          fetchAccountData();
-          break;
+        default:
+          setLoginError("Unexpected login response");
       }
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : "Login failed");
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleLoginWithApiKey = async () => {
+    if (!apiKeyInput.trim()) {
+      setLoginError("Please enter an API Key");
+      return;
+    }
+
+    setIsLoggingIn(true);
+    setLoginError(null);
+
+    try {
+      const result = await loginAccount({ type: "apiKey", apiKey: apiKeyInput.trim() }) as LoginResult;
+
+      if (result.type === "apiKey") {
+        setShowApiKeyInput(false);
+        setApiKeyInput("");
+        fetchAccountData();
+      } else {
+        setLoginError("API Key login failed");
+      }
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : "API Key login failed");
     } finally {
       setIsLoggingIn(false);
     }
@@ -118,13 +140,74 @@ export function AccountPage() {
           </button>
           <h1>Account</h1>
         </div>
-        <div className="account-page__not-logged-in">
-          <p>You are not logged in.</p>
-          {loginError && <p className="account-page__error">{loginError}</p>}
-          <button onClick={handleLogin} className="login-btn" disabled={isLoggingIn}>
-            {isLoggingIn ? "Logging in..." : "Login"}
-          </button>
-        </div>
+
+        {deviceCode ? (
+          <div className="account-page__device-code">
+            <h3>Device Code Authentication</h3>
+            <p>Visit the URL below and enter the code:</p>
+            <div className="device-code__url">{deviceCode.url}</div>
+            <div className="device-code__code">
+              Code: <strong>{deviceCode.code}</strong>
+            </div>
+            <button
+              onClick={() => setDeviceCode(null)}
+              className="login-btn"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : showApiKeyInput ? (
+          <div className="account-page__api-key-login">
+            <h3>Login with API Key</h3>
+            <p>Enter your API Key:</p>
+            <input
+              type="password"
+              className="api-key-input"
+              placeholder="sk-..."
+              value={apiKeyInput}
+              onChange={(e) => setApiKeyInput(e.target.value)}
+              autoFocus
+            />
+            {loginError && <p className="account-page__error">{loginError}</p>}
+            <div className="account-page__login-actions">
+              <button
+                onClick={() => setShowApiKeyInput(false)}
+                className="login-btn login-btn--secondary"
+                disabled={isLoggingIn}
+              >
+                Back
+              </button>
+              <button
+                onClick={handleLoginWithApiKey}
+                className="login-btn"
+                disabled={isLoggingIn}
+              >
+                {isLoggingIn ? "Logging in..." : "Login"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="account-page__not-logged-in">
+            <p>You are not logged in.</p>
+            {loginError && <p className="account-page__error">{loginError}</p>}
+            <div className="account-page__login-options">
+              <button
+                onClick={handleLoginWithChatGPT}
+                className="login-btn"
+                disabled={isLoggingIn}
+              >
+                {isLoggingIn ? "Loading..." : "Login with ChatGPT"}
+              </button>
+              <button
+                onClick={() => setShowApiKeyInput(true)}
+                className="login-btn login-btn--secondary"
+                disabled={isLoggingIn}
+              >
+                Login with API Key
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

@@ -2806,6 +2806,109 @@ textarea {
   margin: 8px 0;
 }
 
+.account-page__login-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 280px;
+}
+
+.account-page__login-options .login-btn {
+  width: 100%;
+  margin-top: 0;
+}
+
+.login-btn--secondary {
+  background: var(--surface-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-soft);
+}
+
+.login-btn--secondary:hover {
+  background: var(--surface-tertiary);
+}
+
+.account-page__api-key-login {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  background: var(--card-background);
+  border-radius: 8px;
+}
+
+.account-page__api-key-login h3 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+}
+
+.account-page__api-key-login p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.api-key-input {
+  width: 100%;
+  padding: 10px 12px;
+  font-family: monospace;
+  font-size: 14px;
+  background: var(--background-secondary);
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  color: var(--text-primary);
+}
+
+.api-key-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.account-page__login-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.account-page__login-actions .login-btn {
+  flex: 1;
+}
+
+.account-page__device-code {
+  padding: 24px;
+  background: var(--card-background);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.account-page__device-code h3 {
+  margin: 0 0 16px 0;
+}
+
+.account-page__device-code p {
+  margin: 0 0 16px 0;
+  color: var(--text-secondary);
+}
+
+.device-code__url {
+  padding: 12px;
+  background: var(--background-secondary);
+  border-radius: 6px;
+  font-size: 14px;
+  word-break: break-all;
+  margin-bottom: 12px;
+}
+
+.device-code__code {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+
+.device-code__code strong {
+  font-family: monospace;
+  letter-spacing: 2px;
+}
+
 .spinner {
   width: 32px;
   height: 32px;

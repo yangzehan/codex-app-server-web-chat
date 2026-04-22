@@ -212,12 +212,15 @@ export async function getAccount(): Promise<unknown> {
   return response.json();
 }
 
-export async function loginAccount(loginId?: string): Promise<unknown> {
+export async function loginAccount(params: { type: "chatgpt" } | { type: "apiKey"; apiKey: string } | { type: "chatgptDeviceCode" } | { type: "chatgptAuthTokens"; accessToken: string; chatgptAccountId: string; chatgptPlanType?: string | null }): Promise<unknown> {
   const response = await fetch("/api/account/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ loginId }),
+    body: JSON.stringify(params),
   });
+  if (!response.ok) {
+    throw new Error(`Login failed: ${response.statusText}`);
+  }
   return response.json();
 }
 
