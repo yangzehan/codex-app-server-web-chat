@@ -2800,3 +2800,44 @@ textarea {
   background: var(--surface-tertiary);
   color: var(--text-secondary);
 }
+
+/* Rate Limit Card */
+.rate-limit-card {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+}
+
+.rate-limit-card h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.rate-limit-card__progress {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.rate-limit-card__bar {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.rate-limit-card__bar--green { background: #22c55e; }
+.rate-limit-card__bar--yellow { background: #eab308; }
+.rate-limit-card__bar--red { background: #ef4444; }
+
+.rate-limit-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
