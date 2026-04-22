@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getAccount, getAccountRateLimits, loginAccount, logoutAccount } from "../lib/api";
+import { getAccount, getAccountRateLimits, logoutAccount } from "../lib/api";
 import { AccountCard } from "../components/account-card";
 import { RateLimitCard } from "../components/rate-limit-card";
 import { CreditsCard } from "../components/credits-card";
@@ -48,11 +48,8 @@ export function AccountPage() {
     window.location.href = "/";
   };
 
-  const handleLogin = async () => {
-    const result = await loginAccount();
-    if (result?.url) {
-      window.location.href = result.url;
-    }
+  const handleLogin = () => {
+    window.location.href = "/";
   };
 
   const handleLogout = async () => {
