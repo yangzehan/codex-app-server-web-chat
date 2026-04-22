@@ -2952,3 +2952,40 @@ textarea {
 .account-card__logout:hover {
   background: #dc2626;
 }
+
+/* API Key Card */
+.api-key-card {
+  background: var(--card-background, var(--surface));
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.api-key-card__key {
+  display: block;
+  font-family: monospace;
+  font-size: 14px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  margin: 12px 0;
+}
+
+.api-key-card__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.api-key-card__btn {
+  padding: 6px 12px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.api-key-card__btn:hover {
+  opacity: 0.9;
+}
