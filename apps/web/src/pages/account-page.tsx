@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getAccount, getAccountRateLimits, loginAccount, logoutAccount } from "../lib/api";
+import { subscribeGlobalStream } from "../lib/sse";
 import { AccountCard } from "../components/account-card";
 import { RateLimitCard } from "../components/rate-limit-card";
 import { CreditsCard } from "../components/credits-card";
@@ -18,19 +19,36 @@ interface AccountData {
   avatarUrl?: string;
   planType?: string;
   apiKey?: string;
+  requiresOpenaiAuth?: boolean;
+}
+
+interface RateLimitWindow {
+  usedPercent: number;
+  windowDurationMins: number | null;
+  resetsAt: number | null;
 }
 
 interface RateLimitsData {
-  primary: {
-    usedPercent: number;
-    windowDurationMins: number | null;
-    resetsAt: number | null;
-  } | null;
+  limitId?: string | null;
+  limitName?: string | null;
+  primary: RateLimitWindow | null;
+  secondary: RateLimitWindow | null;
   credits: {
     hasCredits: boolean;
     unlimited: boolean;
     balance: string | null;
   } | null;
+  planType?: string | null;
+}
+
+function getWindowLabel(windowDurationMins: number | null): string {
+  if (!windowDurationMins) return "API 速率限制";
+  // 5小时 = 300分钟
+  if (windowDurationMins === 300) return "5小时窗口";
+  // 周 = 10080分钟
+  if (windowDurationMins === 10080) return "周窗口";
+  // 其他情况显示分钟数
+  return `${windowDurationMins} 分钟窗口`;
 }
 
 export function AccountPage() {
@@ -57,6 +75,22 @@ export function AccountPage() {
 
   useEffect(() => {
     fetchAccountData();
+
+    // Subscribe to global SSE to listen for login completion events
+    const subscription = subscribeGlobalStream(
+      (event) => {
+        if (event.type === "account_login_completed") {
+          fetchAccountData();
+        }
+      },
+      () => {
+        // Ignore stream errors for global subscription
+      }
+    );
+
+    return () => {
+      subscription.close();
+    };
   }, []);
 
   const handleBack = () => {
@@ -227,6 +261,7 @@ export function AccountPage() {
         name={account.name}
         avatarUrl={account.avatarUrl}
         planType={account.planType}
+        requiresOpenaiAuth={account.requiresOpenaiAuth}
         onLogout={handleLogout}
       />
 
@@ -234,9 +269,23 @@ export function AccountPage() {
 
       {rateLimits?.primary && (
         <RateLimitCard
+          label={getWindowLabel(rateLimits.primary.windowDurationMins)}
+          limitId={rateLimits.limitId}
+          limitName={rateLimits.limitName}
+          planType={rateLimits.planType}
           usedPercent={rateLimits.primary.usedPercent}
-          windowDurationMins={rateLimits.primary.windowDurationMins}
           resetsAt={rateLimits.primary.resetsAt}
+        />
+      )}
+
+      {rateLimits?.secondary && (
+        <RateLimitCard
+          label={getWindowLabel(rateLimits.secondary.windowDurationMins)}
+          limitId={rateLimits.limitId}
+          limitName={rateLimits.limitName}
+          planType={rateLimits.planType}
+          usedPercent={rateLimits.secondary.usedPercent}
+          resetsAt={rateLimits.secondary.resetsAt}
         />
       )}
 

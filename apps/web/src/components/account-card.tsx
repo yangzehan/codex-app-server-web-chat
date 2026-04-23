@@ -4,10 +4,11 @@ interface AccountCardProps {
   name?: string;
   avatarUrl?: string;
   planType?: string;
+  requiresOpenaiAuth?: boolean;
   onLogout: () => void;
 }
 
-export function AccountCard({ type, email, name, avatarUrl, planType, onLogout }: AccountCardProps) {
+export function AccountCard({ type, email, name, avatarUrl, planType, requiresOpenaiAuth, onLogout }: AccountCardProps) {
   return (
     <div className="account-card">
       <h3>账户信息</h3>
@@ -21,6 +22,11 @@ export function AccountCard({ type, email, name, avatarUrl, planType, onLogout }
           <span className="account-card__type">
             账户类型: {type === "chatgpt" ? `ChatGPT (${planType || "unknown"})` : "API Key"}
           </span>
+          {requiresOpenaiAuth && (
+            <span className="account-card__warning">
+              需要 OpenAI 认证
+            </span>
+          )}
         </div>
         <button onClick={onLogout} className="account-card__logout">
           Logout

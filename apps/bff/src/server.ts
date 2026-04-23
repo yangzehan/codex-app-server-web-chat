@@ -15,7 +15,8 @@ import { registerSkillsRoutes } from "./routes/skills";
 import { registerMcpRoutes } from "./routes/mcp";
 import { registerPluginsRoutes } from "./routes/plugins";
 import { registerAccountRoutes } from "./routes/account";
-import { handleThreadStream } from "./routes/stream";
+import { registerConfigRoutes } from "./routes/config";
+import { handleThreadStream, handleGlobalStream } from "./routes/stream";
 
 type AppAdapter = {
   getBootstrap(): Promise<unknown>;
@@ -38,11 +39,16 @@ type AppAdapter = {
   getAccountRateLimits(): Promise<unknown>;
   loginAccount(params: { loginId?: string }): Promise<unknown>;
   logoutAccount(): Promise<unknown>;
+  getConfig(params: { includeLayers: boolean; cwd?: string }): Promise<unknown>;
+  saveConfig(params: { edits: Array<{ keyPath: string; value: unknown; mergeStrategy: string }>; filePath?: string; expectedVersion?: string; reloadUserConfig?: boolean }): Promise<unknown>;
+  readConfigFile(filePath: string): Promise<{ content: string }>;
+  writeConfigFile(filePath: string, content: string): Promise<unknown>;
 };
 
 type AppRouter = {
   setForegroundThread(threadId: string): Promise<void>;
   subscribe(threadId: string, listener: (event: any) => void): () => void;
+  subscribeGlobal(listener: (event: any) => void): () => void;
 };
 
 type BuildServerOptions = {
@@ -63,8 +69,12 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   registerMcpRoutes(app, options.adapter);
   registerPluginsRoutes(app, options.adapter);
   registerAccountRoutes(app, options.adapter);
+  registerConfigRoutes(app, options.adapter);
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId/stream", async (request, reply) => {
     await handleThreadStream(request, reply, options.router);
+  });
+  app.get("/api/global/stream", async (request, reply) => {
+    await handleGlobalStream(request, reply, options.router);
   });
 
   return app;

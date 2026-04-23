@@ -162,6 +162,8 @@ export class CodexEventNormalizer {
             extraCount: params.extraCount,
           },
         ];
+      case "account/login/completed":
+        return [{ type: "account_login_completed" }];
       default:
         return [];
     }

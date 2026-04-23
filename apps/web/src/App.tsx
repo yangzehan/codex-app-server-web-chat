@@ -28,10 +28,11 @@ import { McpPage } from "./pages/mcp-page";
 import { McpDetailPage } from "./pages/mcp-detail-page";
 import { PluginsPage } from "./pages/plugins-page";
 import { AccountPage } from "./pages/account-page";
+import { ConfigPage } from "./pages/config-page";
 import { McpModal } from "./components/mcp-modal";
 import { SkillsModal } from "./components/skills-modal";
 
-type Route = { type: "home" } | { type: "logs" } | { type: "skills" } | { type: "skillDetail"; skillName: string; cwd: string } | { type: "mcp" } | { type: "mcpDetail"; serverName: string } | { type: "plugins" } | { type: "account" };
+type Route = { type: "home" } | { type: "logs" } | { type: "skills" } | { type: "skillDetail"; skillName: string; cwd: string } | { type: "mcp" } | { type: "mcpDetail"; serverName: string } | { type: "plugins" } | { type: "account" } | { type: "config" };
 
 const DEFAULT_RUNTIME: ThreadRuntimeState = {
   connection: "idle",
@@ -101,6 +102,7 @@ export default function App() {
     : path === "/mcp" ? "mcp"
     : path === "/plugins" ? "plugins"
     : path === "/account" ? "account"
+    : path === "/config" ? "config"
     : path.match(/^\/skills\/(.+)\/(.+)$/) ? "skillDetail"
     : path.match(/^\/mcp\/(.+)$/) ? "mcpDetail"
     : "home";
@@ -156,6 +158,10 @@ export default function App() {
 
   if (currentPage === "account") {
     return <AccountPage />;
+  }
+
+  if (currentPage === "config") {
+    return <ConfigPage />;
   }
 
   const activeThread = activeThreadId ? threadDetails[activeThreadId] ?? null : null;
@@ -395,6 +401,13 @@ export default function App() {
               title="Account"
             >
               Account
+            </button>
+            <button
+              className="header-action-btn"
+              onClick={() => navigate("/config")}
+              title="Config"
+            >
+              Config
             </button>
             <ArchiveMenu
               archivedThreads={archivedThreads}

@@ -318,6 +318,11 @@ function upsertTurnBlock(
 export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): ThreadViewModel {
   const currentThread = ensureThreadViewModel(thread);
 
+  // Handle global events that don't have threadId
+  if (event.type === "account_login_completed") {
+    return thread;
+  }
+
   if (event.threadId !== currentThread.threadId) {
     return thread;
   }

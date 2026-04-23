@@ -141,6 +141,26 @@ export class CodexSessionAdapter {
     return this.client.request("account/rateLimits/read", {});
   }
 
+  async getConfig(params: { includeLayers: boolean; cwd?: string }): Promise<unknown> {
+    return this.client.request("config/read", params);
+  }
+
+  async saveConfig(params: { edits: Array<{ keyPath: string; value: unknown; mergeStrategy: string }>; filePath?: string; expectedVersion?: string; reloadUserConfig?: boolean }): Promise<unknown> {
+    return this.client.request("config/batchWrite", params);
+  }
+
+  async readConfigFile(filePath: string): Promise<{ content: string }> {
+    const result = await this.client.request<{ dataBase64?: string; content?: string }>("fs/readFile", { path: filePath, encoding: "utf-8" });
+    if (result.dataBase64) {
+      return { content: atob(result.dataBase64) };
+    }
+    return { content: result.content || "" };
+  }
+
+  async writeConfigFile(filePath: string, content: string): Promise<unknown> {
+    return this.client.request("fs/writeFile", { path: filePath, content, encoding: "utf-8" });
+  }
+
   async readSkillFile(path: string): Promise<unknown> {
     return this.client.request("fs/readFile", { path, encoding: "utf-8" });
   }

@@ -15,4 +15,5 @@ export type UiEvent =
   | { type: "skills_changed"; threadId: string }
   | { type: "guardian_review_started"; threadId: string; turnId: string; targetItemId: string; review: string }
   | { type: "guardian_review_completed"; threadId: string; turnId: string; targetItemId: string }
-  | { type: "windows_world_writable_warning"; threadId?: string; samplePaths: string[]; extraCount: number };
+  | { type: "windows_world_writable_warning"; threadId?: string; samplePaths: string[]; extraCount: number }
+  | { type: "account_login_completed" };

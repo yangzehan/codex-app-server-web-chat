@@ -171,7 +171,7 @@ export async function fetchMcpList(): Promise<McpServerStatus[]> {
   return Array.isArray(data) ? data : (data.data ?? []);
 }
 
-export { subscribeThreadStream, type ThreadStreamSubscription };
+export { subscribeThreadStream, subscribeGlobalStream, type ThreadStreamSubscription };
 
 export async function listPlugins(params?: {
   cwds?: string[];
@@ -233,6 +233,82 @@ export async function getAccountRateLimits(): Promise<unknown> {
   const response = await fetch("/api/account/rateLimits");
   if (!response.ok) {
     throw new Error(`Failed to fetch account rate limits: ${response.statusText}`);
+  }
+  return response.json();
+}
+
+export type ConfigData = {
+  config: {
+    model: string | null;
+    review_model: string | null;
+    model_context_window: number | null;
+    model_auto_compact_token_limit: number | null;
+    model_provider: string | null;
+    approval_policy: string | null;
+    approvals_reviewer: string | null;
+    sandbox_mode: string | null;
+    sandbox_workspace_write: string | null;
+    forced_chatgpt_workspace_id: string | null;
+    forced_login_method: string | null;
+    web_search: string | null;
+    tools: unknown | null;
+    profile: string | null;
+    profiles: Record<string, unknown>;
+    instructions: string | null;
+    developer_instructions: string | null;
+    compact_prompt: string | null;
+    model_reasoning_effort: string | null;
+    model_reasoning_summary: string | null;
+    model_verbosity: string | null;
+    service_tier: string | null;
+    analytics: unknown | null;
+  };
+  origins: Record<string, unknown>;
+  layers: Array<unknown> | null;
+};
+
+export async function getConfig(): Promise<ConfigData> {
+  const response = await fetch("/api/config");
+  if (!response.ok) {
+    throw new Error(`Failed to fetch config: ${response.statusText}`);
+  }
+  return response.json();
+}
+
+export type ConfigEdit = {
+  keyPath: string;
+  value: unknown;
+  mergeStrategy: "replace" | "merge";
+};
+
+export async function saveConfig(edits: ConfigEdit[], reloadUserConfig: boolean = true): Promise<unknown> {
+  const response = await fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ edits, reloadUserConfig }),
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to save config: ${response.statusText}`);
+  }
+  return response.json();
+}
+
+export async function getConfigFile(type: "system" | "user"): Promise<{ content: string }> {
+  const response = await fetch(`/api/config/file/${type}`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch config file: ${response.statusText}`);
+  }
+  return response.json();
+}
+
+export async function saveConfigFile(type: "system" | "user", content: string): Promise<unknown> {
+  const response = await fetch(`/api/config/file/${type}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to save config file: ${response.statusText}`);
   }
   return response.json();
 }
