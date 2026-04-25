@@ -46,8 +46,11 @@ export function McpModal({ mcps, isOpen, onClose }: McpModalProps) {
     const labels: Record<string, string> = {
       authenticated: "已连接",
       authenticating: "认证中",
-      unauthenticated: "未连接",
+      notLoggedIn: "未登录",
+      bearerToken: "需要 Token",
+      oAuth: "OAuth",
       error: "错误",
+      unsupported: "不支持",
     };
     return labels[status] || status;
   };

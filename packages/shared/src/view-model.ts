@@ -166,6 +166,9 @@ export type PendingServerRequest =
       serverName: string;
       mode: "form" | "url";
       message: string;
+      requestedSchema?: Record<string, unknown>;
+      url?: string;
+      elicitationId?: string;
     };
 
 export type ThreadRuntimeState = {

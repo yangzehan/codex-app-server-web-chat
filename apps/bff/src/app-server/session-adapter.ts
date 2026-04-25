@@ -58,6 +58,8 @@ export class CodexSessionAdapter {
   private readonly onUiEvent?: AdapterOptions["onUiEvent"];
   private initializePromise: Promise<InitializeBootstrap> | null = null;
   private currentTurnId: string | null = null;
+  // Stored MCP tokens for auto-authentication
+  private readonly storedMcpTokens = new Map<string, string>();
 
   constructor(
     private readonly client: JsonRpcLike,
@@ -109,7 +111,7 @@ export class CodexSessionAdapter {
     return this.client.request("plugin/list", params ?? {});
   }
 
-  async readPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown> {
+  async readPlugin(params: { marketplaceName: string; pluginName: string; marketplacePath: string }): Promise<unknown> {
     return this.client.request("plugin/read", params);
   }
 
@@ -158,7 +160,7 @@ export class CodexSessionAdapter {
   }
 
   async writeConfigFile(filePath: string, content: string): Promise<unknown> {
-    return this.client.request("fs/writeFile", { path: filePath, content, encoding: "utf-8" });
+    return this.client.request("fs/writeFile", { path: filePath, dataBase64: btoa(content) });
   }
 
   async readSkillFile(path: string): Promise<unknown> {
@@ -257,6 +259,37 @@ export class CodexSessionAdapter {
     });
   }
 
+  async authenticateMcpServer(serverName: string, bearerToken: string): Promise<{ success: boolean; error?: string }> {
+    const request = this.pendingRequestRegistry?.findMcpElicitationByServer(serverName);
+    if (request) {
+      // There's a pending request - respond with the token (this validates it)
+      this.client.respond(request.requestId, {
+        action: "accept",
+        content: { bearerToken },
+        _meta: null,
+      });
+
+      // Remove from registry
+      this.pendingRequestRegistry?.remove(request.requestId);
+
+      // Emit UI event for resolution
+      this.onUiEvent?.({
+        type: "server_request_resolved",
+        threadId: request.threadId,
+        requestId: request.requestId,
+      });
+
+      // Also store the token for future auto-auth
+      this.storedMcpTokens.set(serverName, bearerToken);
+
+      return { success: true };
+    }
+
+    // No pending request - store the token for future auto-auth
+    this.storedMcpTokens.set(serverName, bearerToken);
+    return { success: true, error: "Token stored. It will be used when the MCP server requests authentication." };
+  }
+
   private handleServerRequest(message: unknown): void {
     if (!message || typeof message !== "object") {
       return;
@@ -295,14 +328,50 @@ export class CodexSessionAdapter {
         // Fall through to auto-decline when no registry
         this.client.respond(request.id, { decision: "decline" });
         break;
+      case "mcpServer/elicitation/request": {
+        // Check if we have a stored token for this server
+        const serverName = request.params?.serverName as string | undefined;
+        if (serverName && this.storedMcpTokens.has(serverName)) {
+          // Auto-authenticate with stored token
+          const token = this.storedMcpTokens.get(serverName)!;
+          this.client.respond(request.id, {
+            action: "accept",
+            content: { bearerToken: token },
+            _meta: null,
+          });
+          // Remove token after use (one-time use)
+          this.storedMcpTokens.delete(serverName);
+          return;
+        }
+        // No stored token - add to pending registry or auto-decline
+        if (this.pendingRequestRegistry) {
+          const requestId = String(request.id);
+          this.pendingRequestRegistry.add({
+            requestId,
+            threadId,
+            method: request.method,
+            params: request.params ?? {},
+            createdAt: Date.now(),
+          });
+          // Emit pending event to UI
+          this.onUiEvent?.({
+            type: "server_request_pending",
+            threadId,
+            requestId,
+            method: request.method,
+            params: request.params ?? {},
+          });
+          return;
+        }
+        // Fall through to auto-decline when no registry
+        this.client.respond(request.id, { action: "decline", content: null, _meta: null });
+        break;
+      }
       case "item/permissions/requestApproval":
         this.client.respond(request.id, { permissions: {}, scope: "turn" });
         break;
       case "item/tool/requestUserInput":
         this.client.respond(request.id, { answers: {} });
-        break;
-      case "mcpServer/elicitation/request":
-        this.client.respond(request.id, { action: "decline", content: null, _meta: null });
         break;
       case "applyPatchApproval":
       case "execCommandApproval":

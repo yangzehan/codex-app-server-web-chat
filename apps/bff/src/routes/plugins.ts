@@ -1,6 +1,6 @@
 type PluginsAdapter = {
   listPlugins(params?: { cwds?: string[]; forceRemoteSync?: boolean }): Promise<unknown>;
-  readPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
+  readPlugin(params: { marketplaceName: string; pluginName: string; marketplacePath: string }): Promise<unknown>;
   installPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
   uninstallPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
 };
@@ -21,11 +21,11 @@ export function registerPluginsRoutes(
     return adapter.listPlugins(params);
   });
 
-  app.get<{ Params: { marketplaceName: string; marketplacePath: string } }>(
-    "/api/plugins/:marketplaceName/*",
+  app.get<{ Params: { marketplaceName: string; pluginName: string; marketplacePath: string } }>(
+    "/api/plugins/:marketplaceName/:pluginName/*",
     async (request) => {
-      const marketplacePath = "/" + request.url.split("/").slice(4).join("/");
-      return adapter.readPlugin({ marketplaceName: request.params.marketplaceName, marketplacePath });
+      const marketplacePath = "/" + request.url.split("/").slice(5).join("/");
+      return adapter.readPlugin({ marketplaceName: request.params.marketplaceName, pluginName: request.params.pluginName, marketplacePath });
     }
   );
 

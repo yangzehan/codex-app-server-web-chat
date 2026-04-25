@@ -164,6 +164,14 @@ export class CodexEventNormalizer {
         ];
       case "account/login/completed":
         return [{ type: "account_login_completed" }];
+      case "mcp/list":
+        return [
+          {
+            type: "mcp_list",
+            threadId: params.threadId ?? "",
+            mcps: params.mcps ?? [],
+          },
+        ];
       default:
         return [];
     }

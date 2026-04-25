@@ -25,6 +25,12 @@ export class PendingRequestRegistry {
     return Array.from(this.requests.values()).filter((r) => r.threadId === threadId);
   }
 
+  findMcpElicitationByServer(serverName: string): PendingRequestEntry | undefined {
+    return Array.from(this.requests.values()).find(
+      (r) => r.method === "mcpServer/elicitation/request" && r.params?.serverName === serverName,
+    );
+  }
+
   clear(): void {
     this.requests.clear();
   }

@@ -23,6 +23,7 @@ type AppAdapter = {
   listThreads(): Promise<unknown>;
   listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown>;
   listMcpServers(): Promise<unknown>;
+  authenticateMcpServer(serverName: string, bearerToken: string): Promise<{ success: boolean; error?: string }>;
   readSkillFile(path: string): Promise<unknown>;
   startThread(): Promise<unknown>;
   readThread(threadId: string): Promise<any>;
@@ -32,7 +33,7 @@ type AppAdapter = {
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
   listPlugins(params?: { cwds?: string[]; forceRemoteSync?: boolean }): Promise<unknown>;
-  readPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
+  readPlugin(params: { marketplaceName: string; pluginName: string; marketplacePath: string }): Promise<unknown>;
   installPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
   uninstallPlugin(params: { marketplaceName: string; marketplacePath: string }): Promise<unknown>;
   getAccount(params: { refreshToken: boolean }): Promise<unknown>;

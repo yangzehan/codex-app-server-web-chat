@@ -171,6 +171,48 @@ export async function fetchMcpList(): Promise<McpServerStatus[]> {
   return Array.isArray(data) ? data : (data.data ?? []);
 }
 
+export async function authenticateMcp(serverName: string, bearerToken: string): Promise<{ success: boolean; error?: string }> {
+  const response = await fetch(`/api/mcp/${encodeURIComponent(serverName)}/authenticate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bearerToken }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    return { success: false, error: data.error || "Authentication failed" };
+  }
+  return data;
+}
+
+// MCP Token storage in localStorage
+const MCP_TOKEN_STORAGE_KEY = "codex_mcp_tokens";
+
+export function getStoredMcpTokens(): Record<string, string> {
+  try {
+    const stored = localStorage.getItem(MCP_TOKEN_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function storeMcpToken(serverName: string, token: string): void {
+  const tokens = getStoredMcpTokens();
+  tokens[serverName] = token;
+  localStorage.setItem(MCP_TOKEN_STORAGE_KEY, JSON.stringify(tokens));
+}
+
+export function getStoredMcpToken(serverName: string): string | null {
+  const tokens = getStoredMcpTokens();
+  return tokens[serverName] || null;
+}
+
+export function removeStoredMcpToken(serverName: string): void {
+  const tokens = getStoredMcpTokens();
+  delete tokens[serverName];
+  localStorage.setItem(MCP_TOKEN_STORAGE_KEY, JSON.stringify(tokens));
+}
+
 export { subscribeThreadStream, subscribeGlobalStream, type ThreadStreamSubscription };
 
 export async function listPlugins(params?: {
@@ -184,25 +226,33 @@ export async function listPlugins(params?: {
   return response.json();
 }
 
-export async function readPlugin(marketplaceName: string, marketplacePath: string): Promise<unknown> {
-  const response = await fetch(`/api/plugins/${marketplaceName}${marketplacePath}`);
+export async function readPlugin(marketplaceName: string, pluginName: string, marketplacePath: string): Promise<unknown> {
+  const response = await fetch(`/api/plugins/${encodeURIComponent(marketplaceName)}/${encodeURIComponent(pluginName)}${encodeURIComponent(marketplacePath)}`);
   return response.json();
 }
 
-export async function installPlugin(marketplaceName: string, marketplacePath: string): Promise<unknown> {
+export async function installPlugin(
+  marketplaceName: string,
+  marketplacePath: string,
+  pluginName: string
+): Promise<unknown> {
   const response = await fetch("/api/plugins/install", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ marketplaceName, marketplacePath }),
+    body: JSON.stringify({ marketplaceName, marketplacePath, pluginName }),
   });
   return response.json();
 }
 
-export async function uninstallPlugin(marketplaceName: string, marketplacePath: string): Promise<unknown> {
+export async function uninstallPlugin(
+  marketplaceName: string,
+  marketplacePath: string,
+  pluginId: string
+): Promise<unknown> {
   const response = await fetch("/api/plugins/uninstall", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ marketplaceName, marketplacePath }),
+    body: JSON.stringify({ marketplaceName, marketplacePath, pluginId }),
   });
   return response.json();
 }
@@ -310,5 +360,14 @@ export async function saveConfigFile(type: "system" | "user", content: string): 
   if (!response.ok) {
     throw new Error(`Failed to save config file: ${response.statusText}`);
   }
+  return response.json();
+}
+
+export async function validateConfig(content: string): Promise<{ valid: boolean; error?: string }> {
+  const response = await fetch("/api/config/validate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
   return response.json();
 }

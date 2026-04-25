@@ -68,7 +68,7 @@ type SessionState = {
   pluginsError: string | null;
   pluginDetail: PluginDetail | null;
   fetchPlugins(): Promise<void>;
-  fetchPluginDetail(marketplaceName: string, marketplacePath: string): Promise<PluginDetail>;
+  fetchPluginDetail(marketplaceName: string, pluginName: string, marketplacePath: string): Promise<PluginDetail>;
   clearPluginDetail(): void;
   installPlugin(marketplaceName: string, marketplacePath: string, pluginName: string, pluginId: string): Promise<void>;
   uninstallPlugin(marketplaceName: string, marketplacePath: string, pluginId: string): Promise<void>;
@@ -194,8 +194,8 @@ export const createSessionStore = () =>
         });
       }
     },
-    async fetchPluginDetail(marketplaceName: string, marketplacePath: string): Promise<PluginDetail> {
-      const response = await readPlugin(marketplaceName, marketplacePath);
+    async fetchPluginDetail(marketplaceName: string, pluginName: string, marketplacePath: string): Promise<PluginDetail> {
+      const response = await readPlugin(marketplaceName, pluginName, marketplacePath);
       this.pluginDetail = response as PluginDetail;
       return this.pluginDetail;
     },

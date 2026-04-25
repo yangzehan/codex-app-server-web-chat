@@ -1,0 +1,46 @@
+能力,BFF_API路径,BFF方法,Web_API调用,Web组件,ViewModel类型,事件处理器,状态
+线程列表,/api/threads,GET,fetchThreads,ThreadSidebar,ThreadSummary,,已集成
+线程创建,/api/threads,POST,createThread,App.tsx,Thread,,已集成
+线程读取,/api/threads/:threadId,GET,fetchThread,App.tsx,ThreadViewModel,,已集成
+线程归档,/api/threads/:threadId/archive,POST,archiveThread,ThreadSidebar,,,已集成
+线程取消归档,/api/threads/:threadId/unarchive,POST,unarchiveThread,ArchiveMenu,,,已集成
+Turn启动,/api/threads/:threadId/turns,POST,startTurn,App.tsx,Turn,,已集成
+Turn中止,/api/threads/:threadId/abort,POST,abortTurn,Composer,,,已集成
+线程流,/api/threads/:threadId/stream,GET,subscribeThreadStream,App.tsx,UiEvent,,已集成
+全局流,/api/global/stream,GET,subscribeGlobalStream,AccountPage,UiEvent,account_login_completed,已集成
+服务端请求响应,/api/threads/:threadId/server-requests/:requestId/respond,POST,respondToServerRequest,ApprovalSheet,PendingServerRequest,serverRequest/resolved,已集成
+引导数据,/api/session/bootstrap,GET,fetchBootstrap,App.tsx,BootstrapPayload,,已集成
+技能列表,/api/skills,GET,fetchSkills,"SkillsPage, SkillsModal, Composer",SkillCwdEntry[],skills/changed,已集成
+技能内容读取,/api/skills/read,GET,fetchSkillContent,SkillDetailPage,,,已集成
+技能文件代理,/api/skills/file,GET,(内部),SkillsPage,,,已集成
+MCP服务器列表,/api/mcp,GET,fetchMcpList,"McpPage, McpModal, McpDetailPage",McpServerStatus[],,已集成
+MCP服务器认证,/api/mcp/:serverName/authenticate,POST,authenticateMcp,McpDetailPage,,mcpServer/elicitation/resolved,已开发
+插件列表,/api/plugins,GET,listPlugins,PluginsPage,PluginDetail,,已集成
+插件详情读取,/api/plugins/:marketplaceName/*,GET,readPlugin,,PluginDetail,,未集成
+插件安装,/api/plugins/install,POST,installPlugin,PluginsPage,,,已集成
+插件卸载,/api/plugins/uninstall,POST,uninstallPlugin,PluginsPage,,,已集成
+获取账户信息,/api/account,GET,getAccount,AccountPage,,,已集成
+账户登录,/api/account/login,POST,loginAccount,AccountPage,,account_login_completed,已集成
+账户登出,/api/account/logout,POST,logoutAccount,AccountPage,,,已集成
+账户速率限制,/api/account/rateLimits,GET,getAccountRateLimits,AccountPage,RateLimitSnapshot,,已集成
+获取配置,/api/config,GET,getConfig,ConfigPage,ConfigData,,已集成
+保存配置,/api/config,POST,saveConfig,ConfigPage,,,已集成
+读取配置文件,/api/config/file/:type,GET,getConfigFile,ConfigPage,,,已集成
+写入配置文件,/api/config/file/:type,POST,saveConfigFile,ConfigPage,,,已集成
+日志列表,/api/logs,GET,未调用,LogPage,,,仅定义
+按线程获取日志,/api/logs/:threadId,GET,未调用,LogPage,,,仅定义
+计划卡片渲染,,,,"PlanCard, activity-panel.tsx",plan,turn/plan/updated,已集成
+推理卡片渲染,,,,"ReasoningCard, activity-panel.tsx",reasoning,"item/reasoning/textDelta, item/reasoning/summaryTextDelta",已集成
+命令执行卡片渲染,,,,"CommandCard, activity-panel.tsx",commandExecution,"item/commandExecution/outputDelta, item/completed",已集成
+文件变更卡片渲染,,,,"FileChangeCard, activity-panel.tsx",fileChange,"item/fileChange/outputDelta, item/completed",已集成
+错误卡片渲染,,,,"ErrorCard, activity-panel.tsx",error,error,已集成
+后备卡片渲染,,,,"FallbackCard, activity-panel.tsx",fallback,item/started,已集成
+MCP列表卡片渲染,,,,"McpListCard, activity-panel.tsx",mcpList,,已集成
+监护审查处理器,,,,"未渲染",guardianReview,item/autoApprovalReview/started,仅定义
+Windows警告处理器,,,,"未渲染",windowsWarning,windows/worldWritableWarning,仅定义
+MCP工具调用卡片,,,,"未渲染",mcpToolCall,,仅定义
+动态工具调用卡片,,,,"未渲染",dynamicToolCall,,仅定义
+协作代理工具调用卡片,,,,"未渲染",collabAgentToolCall,,仅定义
+网页搜索卡片,,,,"未渲染",webSearch,,仅定义
+图片查看卡片,,,,"未渲染",imageView,,仅定义
+图片生成卡片,,,,"未渲染",imageGeneration,,仅定义

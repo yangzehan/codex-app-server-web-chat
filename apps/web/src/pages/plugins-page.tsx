@@ -114,8 +114,8 @@ export function PluginsPage() {
     }
   };
 
-  const handlePluginClick = (marketplaceName: string, marketplacePath: string) => {
-    window.location.href = `/plugins/${encodeURIComponent(marketplaceName + marketplacePath)}`;
+  const handlePluginClick = (marketplaceName: string, marketplacePath: string, pluginName: string) => {
+    window.location.href = `/plugins/${encodeURIComponent(marketplaceName)}/${encodeURIComponent(pluginName)}/${encodeURIComponent(marketplacePath)}`;
   };
 
   if (pluginsLoading) {
@@ -256,10 +256,10 @@ export function PluginsPage() {
                   key={plugin.id}
                   className={`plugin-card${isLoading ? " plugin-card--loading" : ""}`}
                   style={{ animationDelay: `${index * 40}ms` }}
-                  onClick={() => handlePluginClick(plugin.marketplaceName, plugin.marketplacePath)}
+                  onClick={() => handlePluginClick(plugin.marketplaceName, plugin.marketplacePath, plugin.name)}
                   role="button"
                   tabIndex={0}
-                  onKeyDown={(e) => e.key === "Enter" && handlePluginClick(plugin.marketplaceName, plugin.marketplacePath)}
+                  onKeyDown={(e) => e.key === "Enter" && handlePluginClick(plugin.marketplaceName, plugin.marketplacePath, plugin.name)}
                 >
                   {isLoading && (
                     <div className="plugin-card__loading-overlay">

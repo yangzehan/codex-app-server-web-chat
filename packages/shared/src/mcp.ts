@@ -1,4 +1,4 @@
-export type McpAuthStatus = "unauthenticated" | "authenticating" | "authenticated" | "error";
+export type McpAuthStatus = "unsupported" | "notLoggedIn" | "bearerToken" | "oAuth" | "authenticating" | "authenticated" | "error";
 
 export interface Tool {
   name: string;

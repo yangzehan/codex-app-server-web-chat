@@ -3,18 +3,19 @@ import { useSessionStore } from "../store/session-store";
 
 interface PluginDetailPageProps {
   marketplaceName: string;
+  pluginName: string;
   marketplacePath: string;
 }
 
-export function PluginDetailPage({ marketplaceName, marketplacePath }: PluginDetailPageProps) {
+export function PluginDetailPage({ marketplaceName, pluginName, marketplacePath }: PluginDetailPageProps) {
   const pluginDetail = useSessionStore((state) => state.pluginDetail);
   const fetchPluginDetail = useSessionStore((state) => state.fetchPluginDetail);
   const clearPluginDetail = useSessionStore((state) => state.clearPluginDetail);
 
   useEffect(() => {
-    fetchPluginDetail(marketplaceName, marketplacePath);
+    fetchPluginDetail(marketplaceName, pluginName, marketplacePath);
     return () => clearPluginDetail();
-  }, [marketplaceName, marketplacePath, fetchPluginDetail, clearPluginDetail]);
+  }, [marketplaceName, pluginName, marketplacePath, fetchPluginDetail, clearPluginDetail]);
 
   const handleBack = () => {
     window.location.href = "/plugins";

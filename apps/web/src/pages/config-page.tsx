@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
-import { getConfig, saveConfig, getConfigFile, saveConfigFile, type ConfigData } from "../lib/api";
+import { getConfig, saveConfig, getConfigFile, saveConfigFile, validateConfig, type ConfigData } from "../lib/api";
 
 type Tab = "system" | "user" | "merged";
 
@@ -78,6 +78,22 @@ export function ConfigPage() {
   const handleSave = async () => {
     setSaving(true);
     setMessage(null);
+
+    const content = activeTab === "system" ? systemContent : userContent;
+
+    // Validate TOML first
+    try {
+      const validation = await validateConfig(content);
+      if (!validation.valid) {
+        setMessage({ type: "error", text: `TOML format error: ${validation.error}` });
+        setSaving(false);
+        return;
+      }
+    } catch (error) {
+      setMessage({ type: "error", text: error instanceof Error ? error.message : "Failed to validate config" });
+      setSaving(false);
+      return;
+    }
 
     try {
       if (activeTab === "system") {

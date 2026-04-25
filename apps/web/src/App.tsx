@@ -33,7 +33,7 @@ import { ConfigPage } from "./pages/config-page";
 import { McpModal } from "./components/mcp-modal";
 import { SkillsModal } from "./components/skills-modal";
 
-type Route = { type: "home" } | { type: "logs" } | { type: "skills" } | { type: "skillDetail"; skillName: string; cwd: string } | { type: "mcp" } | { type: "mcpDetail"; serverName: string } | { type: "plugins" } | { type: "pluginDetail"; marketplaceName: string; marketplacePath: string } | { type: "account" } | { type: "config" };
+type Route = { type: "home" } | { type: "logs" } | { type: "skills" } | { type: "skillDetail"; skillName: string; cwd: string } | { type: "mcp" } | { type: "mcpDetail"; serverName: string } | { type: "plugins" } | { type: "pluginDetail"; marketplaceName: string; pluginName: string; marketplacePath: string } | { type: "account" } | { type: "config" };
 
 const DEFAULT_RUNTIME: ThreadRuntimeState = {
   connection: "idle",
@@ -106,7 +106,7 @@ export default function App() {
     : path === "/config" ? "config"
     : path.match(/^\/skills\/(.+)\/(.+)$/) ? "skillDetail"
     : path.match(/^\/mcp\/(.+)$/) ? "mcpDetail"
-    : path.match(/^\/plugins\/(.+)$/) ? "pluginDetail"
+    : path.match(/^\/plugins\/[^\/]+\/[^\/]+\/.+$/) ? "pluginDetail"
     : "home";
 
   const skillDetailMatch = path.match(/^\/skills\/(.+)\/(.+)$/);
@@ -119,14 +119,13 @@ export default function App() {
     ? { serverName: decodeURIComponent(mcpDetailMatch[1]) }
     : null;
 
-  const pluginDetailMatch = path.match(/^\/plugins\/(.+)$/);
+  const pluginDetailMatch = path.match(/^\/plugins\/([^\/]+)\/([^\/]+)\/(.+)$/);
   const pluginDetailParams = pluginDetailMatch
-    ? (() => {
-        const parts = decodeURIComponent(pluginDetailMatch[1]).split("/");
-        const marketplaceName = parts[0];
-        const marketplacePath = "/" + parts.slice(1).join("/");
-        return { marketplaceName, marketplacePath };
-      })()
+    ? {
+        marketplaceName: decodeURIComponent(pluginDetailMatch[1]),
+        pluginName: decodeURIComponent(pluginDetailMatch[2]),
+        marketplacePath: "/" + decodeURIComponent(pluginDetailMatch[3]),
+      }
     : null;
 
   // Listen to popstate for browser back/forward - only for client-side navigation
@@ -165,7 +164,7 @@ export default function App() {
   }
 
   if (currentPage === "pluginDetail" && pluginDetailParams) {
-    return <PluginDetailPage marketplaceName={pluginDetailParams.marketplaceName} marketplacePath={pluginDetailParams.marketplacePath} />;
+    return <PluginDetailPage marketplaceName={pluginDetailParams.marketplaceName} pluginName={pluginDetailParams.pluginName} marketplacePath={pluginDetailParams.marketplacePath} />;
   }
 
   if (currentPage === "plugins") {

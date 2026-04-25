@@ -25,8 +25,11 @@ export function McpPage() {
     const labels: Record<string, string> = {
       authenticated: "已连接",
       authenticating: "认证中",
-      unauthenticated: "未连接",
+      notLoggedIn: "未登录",
+      bearerToken: "Bearer Token",
+      oAuth: "OAuth",
       error: "错误",
+      unsupported: "不支持",
     };
     return labels[status] || status;
   };
