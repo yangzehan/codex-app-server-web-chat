@@ -1,6 +1,7 @@
 import {
   applyLiveUiEvent,
   type McpServerStatus,
+  type PluginDetail,
   type SkillCwdEntry,
   type ThreadRuntimeState,
   type ThreadViewModel,
@@ -8,7 +9,20 @@ import {
 } from "@codex-app-server-webchat/shared";
 import { create } from "zustand";
 import type { ThreadSummary } from "../lib/api";
-import { archiveThread as apiArchiveThread, unarchiveThread as apiUnarchiveThread } from "../lib/api";
+import { archiveThread as apiArchiveThread, readPlugin, unarchiveThread as apiUnarchiveThread } from "../lib/api";
+
+export interface Plugin {
+  id: string;
+  marketplaceName: string;
+  marketplacePath: string;
+  name: string;
+  summary: { name: string; description: string | null };
+  skills: Array<{ name: string }>;
+  isInstalled: boolean;
+  enabled: boolean;
+  installPolicy: string;
+  source: { type: string; path?: string };
+}
 
 function createDefaultRuntime(): ThreadRuntimeState {
   return {
@@ -49,6 +63,17 @@ type SessionState = {
   mcpsLoading: boolean;
   mcpsError: string | null;
   fetchMcps(): Promise<void>;
+  plugins: Plugin[];
+  pluginsLoading: boolean;
+  pluginsError: string | null;
+  pluginDetail: PluginDetail | null;
+  fetchPlugins(): Promise<void>;
+  fetchPluginDetail(marketplaceName: string, marketplacePath: string): Promise<PluginDetail>;
+  clearPluginDetail(): void;
+  installPlugin(marketplaceName: string, marketplacePath: string, pluginName: string, pluginId: string): Promise<void>;
+  uninstallPlugin(marketplaceName: string, marketplacePath: string, pluginId: string): Promise<void>;
+  installedPlugins: Set<string>;
+  setPluginInstalled(pluginId: string, installed: boolean): void;
   hydrateThreadIndex(threadIndex: ThreadSummary[]): void;
   hydrateArchivedThreadIndex(threads: ThreadSummary[]): void;
   upsertThreadSummary(thread: ThreadSummary): void;
@@ -84,6 +109,11 @@ export const createSessionStore = () =>
     mcps: [],
     mcpsLoading: false,
     mcpsError: null,
+    plugins: [],
+    pluginsLoading: false,
+    pluginsError: null,
+    pluginDetail: null,
+    installedPlugins: new Set<string>(),
     async fetchSkills() {
       set({ skillsLoading: true, skillsError: null });
       try {
@@ -114,6 +144,90 @@ export const createSessionStore = () =>
           mcpsLoading: false,
         });
       }
+    },
+    async fetchPlugins() {
+      set({ pluginsLoading: true, pluginsError: null });
+      try {
+        const { listPlugins } = await import("../lib/api");
+        const response = await listPlugins() as { marketplaces?: Array<{
+          name: string;
+          path: string;
+          interface?: { displayName?: string };
+          plugins?: Array<{
+            id: string;
+            name: string;
+            source?: { type?: string; path?: string };
+            installed?: boolean;
+            enabled?: boolean;
+            installPolicy?: string;
+            interface?: { displayName?: string; shortDescription?: string; longDescription?: string };
+          }>;
+        }> };
+
+        const plugins: Plugin[] = [];
+        for (const marketplace of response.marketplaces ?? []) {
+          for (const plugin of marketplace.plugins ?? []) {
+            plugins.push({
+              id: plugin.id ?? plugin.name,
+              marketplaceName: marketplace.name,
+              marketplacePath: marketplace.path,
+              name: plugin.name,
+              summary: {
+                name: plugin.interface?.displayName ?? plugin.name,
+                description: plugin.interface?.shortDescription ?? plugin.interface?.longDescription ?? null,
+              },
+              skills: [],
+              isInstalled: plugin.installed ?? false,
+              enabled: plugin.enabled ?? false,
+              installPolicy: plugin.installPolicy ?? "AVAILABLE",
+              source: { type: plugin.source?.type ?? "unknown", path: plugin.source?.path },
+            });
+          }
+        }
+
+        const installed = new Set(plugins.filter((p) => p.isInstalled).map((p) => p.id));
+        set({ plugins, installedPlugins: installed, pluginsLoading: false });
+      } catch (error) {
+        set({
+          pluginsError: error instanceof Error ? error.message : "Failed to fetch plugins",
+          pluginsLoading: false,
+        });
+      }
+    },
+    async fetchPluginDetail(marketplaceName: string, marketplacePath: string): Promise<PluginDetail> {
+      const response = await readPlugin(marketplaceName, marketplacePath);
+      this.pluginDetail = response as PluginDetail;
+      return this.pluginDetail;
+    },
+    clearPluginDetail() {
+      this.pluginDetail = null;
+    },
+    async installPlugin(marketplaceName: string, marketplacePath: string, pluginName: string, pluginId: string) {
+      const { installPlugin: apiInstallPlugin } = await import("../lib/api");
+      await apiInstallPlugin(marketplaceName, marketplacePath, pluginName);
+      set((state) => ({
+        installedPlugins: new Set([...state.installedPlugins, pluginId]),
+      }));
+    },
+    async uninstallPlugin(marketplaceName: string, marketplacePath: string, pluginId: string) {
+      const { uninstallPlugin: apiUninstallPlugin } = await import("../lib/api");
+      await apiUninstallPlugin(marketplaceName, marketplacePath, pluginId);
+      set((state) => {
+        const next = new Set(state.installedPlugins);
+        next.delete(pluginId);
+        return { installedPlugins: next };
+      });
+    },
+    setPluginInstalled(pluginId: string, installed: boolean) {
+      set((state) => {
+        const next = new Set(state.installedPlugins);
+        if (installed) {
+          next.add(pluginId);
+        } else {
+          next.delete(pluginId);
+        }
+        return { installedPlugins: next };
+      });
     },
     hydrateThreadIndex(threadIndex) {
       set({ threadIndex });
