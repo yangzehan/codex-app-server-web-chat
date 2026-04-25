@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useSessionStore } from "@/store/session-store";
+import { useSessionStore } from "../store/session-store";
 
 interface PluginDetailPageProps {
   marketplaceName: string;
