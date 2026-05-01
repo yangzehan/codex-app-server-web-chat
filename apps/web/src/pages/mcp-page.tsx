@@ -1,7 +1,9 @@
 import { useEffect, useState, useMemo } from "react";
 import { useSessionStore } from "../store/session-store";
+import { useI18n } from "../i18n/i18n";
 
 export function McpPage() {
+  const { t } = useI18n();
   const mcps = useSessionStore((state) => state.mcps);
   const mcpsLoading = useSessionStore((state) => state.mcpsLoading);
   const mcpsError = useSessionStore((state) => state.mcpsError);
@@ -49,7 +51,7 @@ export function McpPage() {
       <div className="mcp-page">
         <div className="mcp-page__loading">
           <div className="mcp-page__spinner"></div>
-          <span>加载 MCP 服务器中...</span>
+          <span>{t("page.loading")}</span>
         </div>
       </div>
     );
@@ -70,9 +72,9 @@ export function McpPage() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
-          返回
+          {t("page.back")}
         </button>
-        <h1>MCP 服务器</h1>
+        <h1>{t("page.mcp")}</h1>
       </header>
 
       <div className="mcp-page__search">
@@ -84,7 +86,7 @@ export function McpPage() {
           <input
             type="text"
             className="mcp-page__search-input"
-            placeholder="搜索 MCP 服务器..."
+            placeholder={t("page.searchMcp")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             autoFocus
@@ -96,7 +98,7 @@ export function McpPage() {
         {filteredMcps.length === 0 ? (
           <div className="mcp-page__empty">
             <span className="mcp-page__empty-icon">🔌</span>
-            <p>暂无可用 MCP 服务器</p>
+            <p>{t("page.noMcp")}</p>
           </div>
         ) : (
           <div className="mcp-page__grid">

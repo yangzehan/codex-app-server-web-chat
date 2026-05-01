@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { getConfig, saveConfig, getConfigFile, saveConfigFile, validateConfig, type ConfigData } from "../lib/api";
+import { useI18n } from "../i18n/i18n";
 
 type Tab = "system" | "user" | "merged";
 
@@ -41,6 +42,7 @@ function configToToml(config: Record<string, unknown>, prefix: string = ""): str
 }
 
 export function ConfigPage() {
+  const { t } = useI18n();
   const [config, setConfig] = useState<ConfigData | null>(null);
   const [systemContent, setSystemContent] = useState<string>("");
   const [userContent, setUserContent] = useState<string>("");
@@ -132,7 +134,7 @@ export function ConfigPage() {
       <div className="config-page">
         <div className="config-page__loading">
           <div className="spinner"></div>
-          <p>Loading config...</p>
+          <p>{t("page.loadingConfig")}</p>
         </div>
       </div>
     );
@@ -142,9 +144,9 @@ export function ConfigPage() {
     <div className="config-page">
       <div className="config-page__header">
         <button onClick={handleBack} className="back-button">
-          Back
+          {t("page.back")}
         </button>
-        <h1>Config</h1>
+        <h1>{t("page.config")}</h1>
         <button onClick={handleSave} className="save-button" disabled={saving || !canEdit}>
           {saving ? "Saving..." : "Save & Reload"}
         </button>

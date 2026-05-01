@@ -1,23 +1,57 @@
 import { projectThreadHistory } from "@codex-app-server-webchat/shared";
 import type { FastifyInstance } from "fastify";
+import { createQuickChatCwd, type SqliteProjectStore } from "../app-server/project-store";
 
 type ThreadsAdapter = {
-  listThreads(params?: { archived?: boolean | null }): Promise<unknown>;
-  startThread(): Promise<unknown>;
+  listThreads(params?: { archived?: boolean | null; cwd?: string | null; searchTerm?: string | null }): Promise<unknown>;
+  startThread(params?: { cwd?: string | null }): Promise<unknown>;
   readThread(threadId: string): Promise<{ thread: any }>;
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
 };
 
-export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapter): void {
-  app.get<{ Querystring: { archived?: string } }>("/api/threads", async (request) => {
+type ThreadQuery = {
+  archived?: string;
+  projectId?: string;
+  searchTerm?: string;
+};
+
+type CreateThreadBody = {
+  projectId?: string | null;
+  quickChatTitle?: string | null;
+};
+
+function notFound(message: string): Error & { statusCode?: number } {
+  const error = new Error(message) as Error & { statusCode?: number };
+  error.statusCode = 404;
+  return error;
+}
+
+export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapter, projectStore?: SqliteProjectStore): void {
+  app.get<{ Querystring: ThreadQuery }>("/api/threads", async (request) => {
     const archivedStr = request.query.archived;
     const archived = archivedStr === "true" ? true : archivedStr === "false" ? false : undefined;
-    return adapter.listThreads({ archived });
+    const project = request.query.projectId && projectStore ? projectStore.getProject(request.query.projectId) : null;
+    if (request.query.projectId && !project) {
+      throw notFound("Project not found");
+    }
+
+    return adapter.listThreads({
+      archived,
+      cwd: project?.path ?? null,
+      searchTerm: request.query.searchTerm?.trim() || null,
+    });
   });
 
-  app.post("/api/threads", async () => {
-    return adapter.startThread();
+  app.post<{ Body: CreateThreadBody }>("/api/threads", async (request) => {
+    const project = request.body?.projectId && projectStore ? projectStore.getProject(request.body.projectId) : null;
+    if (request.body?.projectId && !project) {
+      throw notFound("Project not found");
+    }
+
+    const quickChatTitle = request.body?.quickChatTitle?.trim();
+    const cwd = project?.path ?? (quickChatTitle ? createQuickChatCwd(quickChatTitle) : null);
+    return adapter.startThread({ cwd });
   });
 
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId", async (request) => {

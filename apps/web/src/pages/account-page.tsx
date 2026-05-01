@@ -5,6 +5,7 @@ import { AccountCard } from "../components/account-card";
 import { RateLimitCard } from "../components/rate-limit-card";
 import { CreditsCard } from "../components/credits-card";
 import { ApiKeyCard } from "../components/api-key-card";
+import { useI18n } from "../i18n/i18n";
 
 type LoginResult =
   | { type: "apiKey" }
@@ -52,6 +53,7 @@ function getWindowLabel(windowDurationMins: number | null): string {
 }
 
 export function AccountPage() {
+  const { t } = useI18n();
   const [account, setAccount] = useState<AccountData | null>(null);
   const [rateLimits, setRateLimits] = useState<RateLimitsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -159,7 +161,7 @@ export function AccountPage() {
       <div className="account-page">
         <div className="account-page__loading">
           <div className="spinner"></div>
-          <p>Loading account...</p>
+          <p>{t("page.loadingAccount")}</p>
         </div>
       </div>
     );
@@ -170,9 +172,9 @@ export function AccountPage() {
       <div className="account-page">
         <div className="account-page__header">
           <button onClick={handleBack} className="back-button">
-            Back
+            {t("page.back")}
           </button>
-          <h1>Account</h1>
+          <h1>{t("page.account")}</h1>
         </div>
 
         {deviceCode ? (
@@ -230,7 +232,7 @@ export function AccountPage() {
                 className="login-btn"
                 disabled={isLoggingIn}
               >
-                {isLoggingIn ? "Loading..." : "Login with ChatGPT"}
+                {isLoggingIn ? t("page.loading") : t("page.loginChatGpt")}
               </button>
               <button
                 onClick={() => setShowApiKeyInput(true)}
@@ -250,9 +252,9 @@ export function AccountPage() {
     <div className="account-page">
       <div className="account-page__header">
         <button onClick={handleBack} className="back-button">
-          Back
+          {t("page.back")}
         </button>
-        <h1>Account</h1>
+        <h1>{t("page.account")}</h1>
       </div>
 
       <AccountCard

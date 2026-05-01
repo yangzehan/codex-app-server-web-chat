@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef, type KeyboardEvent } from "react";
+import { ArrowUp, AtSign, Plus, ShieldCheck } from "lucide-react";
 import { useSessionStore } from "../store/session-store";
 import type { Skill, SkillCwdEntry } from "@codex-app-server-webchat/shared";
 import { filterCommands, type Command } from "../lib/commands";
+import { useI18n } from "../i18n/i18n";
 
 type ComposerProps = {
   value: string;
@@ -13,6 +15,7 @@ type ComposerProps = {
 };
 
 export function Composer({ value, disabled, isStreaming, onChange, onSubmit, onAbort }: ComposerProps) {
+  const { t } = useI18n();
   const [showSkills, setShowSkills] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -118,7 +121,7 @@ export function Composer({ value, disabled, isStreaming, onChange, onSubmit, onA
     <div className="composer">
       {showSkills && totalItems > 0 && (
         <div className="composer__skills-dropdown">
-          <div className="composer__skills-header">Commands & Skills:</div>
+          <div className="composer__skills-header">{t("composer.commandsHeader")}</div>
           <div className="composer__skills-list">
             {matchingCommands.map((cmd, index: number) => (
               <button
@@ -150,33 +153,35 @@ export function Composer({ value, disabled, isStreaming, onChange, onSubmit, onA
         aria-label="Message input"
         className="composer__input"
         disabled={disabled}
-        placeholder="Send a message to the active thread"
+        placeholder={t("composer.placeholder")}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={handleKeyDown}
       />
       <div className="composer__footer">
-        <p className="composer__hint">
-          {isStreaming
-            ? "Press ESC or click Stop to cancel"
-            : "Enter to send. Shift + Enter for a new line. Type / for skills."}
-        </p>
+        <div className="composer__tools" aria-hidden="true">
+          <span className="composer__tool composer__tool--icon"><Plus size={16} /></span>
+          <span className="composer__tool"><ShieldCheck size={14} />{t("composer.permission")}</span>
+          <span className="composer__tool"><AtSign size={14} />{t("composer.model")}</span>
+        </div>
         {isStreaming ? (
           <button
             className="composer__submit composer__submit--stop"
             type="button"
             onClick={onAbort}
           >
-            Stop
+            {t("composer.stop")}
           </button>
         ) : (
           <button
             className="composer__submit"
             type="button"
             disabled={disabled || !value.trim()}
+            aria-label={t("composer.send")}
             onClick={onSubmit}
           >
-            Send
+            <ArrowUp size={18} aria-hidden="true" />
+            <span className="composer__submit-label">{t("composer.send")}</span>
           </button>
         )}
       </div>

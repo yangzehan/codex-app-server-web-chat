@@ -123,7 +123,7 @@ describe("CodexSessionAdapter", () => {
     });
   });
 
-  it("reads and starts threads with MVP defaults", async () => {
+  it("reads and starts threads with MVP defaults and optional cwd", async () => {
     const client = new FakeJsonRpcClient();
     client.onRequest("thread/read", () => ({ thread: createThread("thr_read") }));
     client.onRequest("thread/start", () => ({
@@ -131,7 +131,7 @@ describe("CodexSessionAdapter", () => {
       model: "gpt-5.4",
       modelProvider: "openai",
       serviceTier: null,
-      cwd: "/workspace",
+      cwd: "/workspace/project",
       approvalPolicy: "never",
       approvalsReviewer: "user",
       sandbox: { mode: "workspace-write", network_access: false, writable_roots: [] },
@@ -141,7 +141,7 @@ describe("CodexSessionAdapter", () => {
     const adapter = new CodexSessionAdapter(client);
 
     await adapter.readThread("thr_read");
-    await adapter.startThread();
+    await adapter.startThread({ cwd: "/workspace/project" });
 
     expect(client.requestCalls).toEqual([
       {
@@ -154,6 +154,7 @@ describe("CodexSessionAdapter", () => {
       {
         method: "thread/start",
         params: {
+          cwd: "/workspace/project",
           experimentalRawEvents: false,
           persistExtendedHistory: true,
         },
@@ -208,6 +209,65 @@ describe("CodexSessionAdapter", () => {
         params: {
           threadId: "thr_1",
           input: [{ type: "text", text: "again" }],
+        },
+      },
+    ]);
+  });
+
+  it("lists threads with cwd and search filters", async () => {
+    const client = new FakeJsonRpcClient();
+    client.onRequest("thread/list", () => ({ data: [createThread("thr_1")], nextCursor: null }));
+
+    const adapter = new CodexSessionAdapter(client);
+
+    await adapter.listThreads({ archived: false, cwd: "/workspace/project", searchTerm: "setup" });
+
+    expect(client.requestCalls).toEqual([
+      {
+        method: "thread/list",
+        params: {
+          archived: false,
+          cwd: "/workspace/project",
+          searchTerm: "setup",
+        },
+      },
+    ]);
+  });
+
+  it("resumes inactive threads with the supplied cwd and sets thread names", async () => {
+    const client = new FakeJsonRpcClient();
+    client.onRequest("thread/resume", () => ({
+      thread: createThread("thr_1"),
+      model: "gpt-5.4",
+      modelProvider: "openai",
+      serviceTier: null,
+      cwd: "/workspace/project",
+      approvalPolicy: "never",
+      approvalsReviewer: "user",
+      sandbox: { mode: "workspace-write", network_access: false, writable_roots: [] },
+      reasoningEffort: null,
+    }));
+    client.onRequest("thread/name/set", () => ({}));
+
+    const adapter = new CodexSessionAdapter(client);
+
+    await adapter.ensureResumed("thr_1", { cwd: "/workspace/project" });
+    await adapter.setThreadName("thr_1", "First prompt");
+
+    expect(client.requestCalls).toEqual([
+      {
+        method: "thread/resume",
+        params: {
+          threadId: "thr_1",
+          cwd: "/workspace/project",
+          persistExtendedHistory: true,
+        },
+      },
+      {
+        method: "thread/name/set",
+        params: {
+          threadId: "thr_1",
+          name: "First prompt",
         },
       },
     ]);

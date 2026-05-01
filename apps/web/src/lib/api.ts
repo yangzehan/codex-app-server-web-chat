@@ -15,6 +15,15 @@ export type ThreadSummary = {
   title: string | null;
   preview: string;
   updatedAt: number;
+  cwd: string | null;
+};
+
+export type Project = {
+  id: string;
+  name: string;
+  path: string;
+  createdAt: number;
+  updatedAt: number;
 };
 
 export type BootstrapPayload = {
@@ -40,6 +49,7 @@ function toThreadSummary(thread: Thread): ThreadSummary {
     title: thread.name,
     preview: thread.preview,
     updatedAt: thread.updatedAt,
+    cwd: thread.cwd ?? null,
   };
 }
 
@@ -55,10 +65,48 @@ export async function fetchBootstrap(): Promise<BootstrapPayload> {
   return handleResponse(await fetch(`${API_BASE}/session/bootstrap`));
 }
 
-export async function fetchThreads(options?: { archived?: boolean }): Promise<ThreadSummary[]> {
+export async function fetchProjects(): Promise<Project[]> {
+  const response = await handleResponse<{ data: Project[] }>(await fetch(`${API_BASE}/projects`));
+  return response.data;
+}
+
+export async function createProject(input: { path: string; name?: string | null }): Promise<Project> {
+  return handleResponse(
+    await fetch(`${API_BASE}/projects`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    }),
+  );
+}
+
+export async function renameProject(projectId: string, name: string): Promise<Project> {
+  return handleResponse(
+    await fetch(`${API_BASE}/projects/${encodeURIComponent(projectId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }),
+  );
+}
+
+export async function removeProject(projectId: string): Promise<void> {
+  const response = await fetch(`${API_BASE}/projects/${encodeURIComponent(projectId)}`, { method: "DELETE" });
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+}
+
+export async function fetchThreads(options?: { archived?: boolean; projectId?: string; searchTerm?: string }): Promise<ThreadSummary[]> {
   const params = new URLSearchParams();
   if (options?.archived !== undefined) {
     params.set("archived", String(options.archived));
+  }
+  if (options?.projectId) {
+    params.set("projectId", options.projectId);
+  }
+  if (options?.searchTerm) {
+    params.set("searchTerm", options.searchTerm);
   }
   const query = params.toString() ? `?${params.toString()}` : "";
   const response = await handleResponse<ThreadListResponse>(await fetch(`${API_BASE}/threads${query}`));
@@ -79,8 +127,14 @@ export async function unarchiveThread(threadId: string): Promise<void> {
   }
 }
 
-export async function createThread(): Promise<ThreadSummary> {
-  const response = await handleResponse<ThreadStartResponse>(await fetch(`${API_BASE}/threads`, { method: "POST" }));
+export async function createThread(options?: { projectId?: string | null; quickChatTitle?: string | null }): Promise<ThreadSummary> {
+  const response = await handleResponse<ThreadStartResponse>(
+    await fetch(`${API_BASE}/threads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(options ?? {}),
+    }),
+  );
   return toThreadSummary(response.thread);
 }
 

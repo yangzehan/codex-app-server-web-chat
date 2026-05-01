@@ -1,8 +1,10 @@
 import { useEffect, useState, useMemo } from "react";
 import { useSessionStore } from "../store/session-store";
 import type { Skill, SkillCwdEntry } from "@codex-app-server-webchat/shared";
+import { useI18n } from "../i18n/i18n";
 
 export function SkillsPage() {
+  const { t } = useI18n();
   const skills = useSessionStore((state) => state.skills);
   const skillsLoading = useSessionStore((state) => state.skillsLoading);
   const skillsError = useSessionStore((state) => state.skillsError);
@@ -75,7 +77,7 @@ export function SkillsPage() {
       <div className="skills-page">
         <div className="skills-page__loading">
           <div className="skills-page__spinner"></div>
-          <span>加载技能中...</span>
+          <span>{t("page.loading")}</span>
         </div>
       </div>
     );
@@ -96,9 +98,9 @@ export function SkillsPage() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
-          返回
+          {t("page.back")}
         </button>
-        <h1>技能市场</h1>
+        <h1>{t("page.skills")}</h1>
       </header>
 
       <div className="skills-page__search">
@@ -110,7 +112,7 @@ export function SkillsPage() {
           <input
             type="text"
             className="skills-page__search-input"
-            placeholder="搜索技能名称..."
+            placeholder={t("page.searchSkills")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             autoFocus
@@ -142,7 +144,7 @@ export function SkillsPage() {
             ) : (
               <>
                 <span className="skills-page__empty-icon">📦</span>
-                <p>暂无可用技能</p>
+                <p>{t("page.noSkills")}</p>
               </>
             )}
           </div>

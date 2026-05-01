@@ -1,10 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { I18nProvider } from "./i18n/i18n";
 import { useSessionStore } from "./store/session-store";
 
 const apiMocks = vi.hoisted(() => ({
   fetchBootstrap: vi.fn(),
+  fetchProjects: vi.fn(),
+  createProject: vi.fn(),
+  renameProject: vi.fn(),
+  removeProject: vi.fn(),
   fetchThreads: vi.fn(),
   createThread: vi.fn(),
   fetchThread: vi.fn(),
@@ -15,8 +20,17 @@ const apiMocks = vi.hoisted(() => ({
 
 vi.mock("./lib/api", () => apiMocks);
 
+function renderApp() {
+  return render(
+    <I18nProvider>
+      <App />
+    </I18nProvider>,
+  );
+}
+
 describe("App", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     useSessionStore.setState({
       threadIndex: [],
       activeThreadId: null,
@@ -41,6 +55,10 @@ describe("App", () => {
         streamProtocol: "sse",
       },
     });
+    apiMocks.fetchProjects.mockResolvedValue([]);
+    apiMocks.createProject.mockResolvedValue({ id: "proj_new", name: "workspace", path: "/tmp/workspace", createdAt: 1, updatedAt: 1 });
+    apiMocks.renameProject.mockResolvedValue({ id: "proj_1", name: "Renamed", path: "/workspace", createdAt: 1, updatedAt: 2 });
+    apiMocks.removeProject.mockResolvedValue(undefined);
     apiMocks.fetchThreads.mockResolvedValue([]);
     apiMocks.createThread.mockResolvedValue({
       threadId: "thr_new",
@@ -86,10 +104,75 @@ describe("App", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the empty state when no active thread exists", async () => {
-    render(<App />);
+  it("shows the desktop-style Chinese empty state by default", async () => {
+    renderApp();
 
-    expect(await screen.findByText("Choose a thread")).toBeInTheDocument();
+    expect(await screen.findByText("我们该在 codex-app-server-web-chat 中做什么？")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("问 Codex 任何事。输入 @ 使用插件或提及文件")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "发送" })).toBeDisabled();
+  });
+
+  it("persists language changes from the app rail", async () => {
+    renderApp();
+
+    fireEvent.click(await screen.findByRole("button", { name: "切换到 English" }));
+
+    expect(await screen.findByText("What should we do in codex-app-server-web-chat?")).toBeInTheDocument();
+    expect(window.localStorage.getItem("codex-webchat-locale")).toBe("en-US");
+  });
+
+  it("renders primary navigation in the left app rail", async () => {
+    renderApp();
+
+    expect(await screen.findByRole("navigation", { name: "主导航" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "搜索线程" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "插件市场" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "MCP 管理" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "设置" })).toBeInTheDocument();
+  });
+
+  it("renders projects with nested threads", async () => {
+    apiMocks.fetchProjects.mockResolvedValue([{ id: "proj_1", name: "Workspace", path: "/workspace", createdAt: 1, updatedAt: 1 }]);
+    apiMocks.fetchThreads.mockImplementation((options?: { projectId?: string }) => {
+      if (options?.projectId === "proj_1") {
+        return Promise.resolve([{ threadId: "thr_1", title: "Project thread", preview: "inside", updatedAt: 2, cwd: "/workspace" }]);
+      }
+      return Promise.resolve([]);
+    });
+
+    renderApp();
+
+    expect(await screen.findByText("Workspace")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Project thread inside" })).toBeInTheDocument();
+  });
+
+  it("opens search overlay, filters by title, and enters the selected thread", async () => {
+    apiMocks.fetchThreads.mockResolvedValue([
+      { threadId: "thr_1", title: "Fix sidebar", preview: "alpha", updatedAt: 1, cwd: "/tmp/codex" },
+      { threadId: "thr_2", title: "Build database", preview: "beta", updatedAt: 2, cwd: "/tmp/codex" },
+    ]);
+
+    renderApp();
+
+    fireEvent.click(await screen.findByRole("button", { name: "搜索线程" }));
+    fireEvent.change(screen.getByPlaceholderText("搜索标题关键字"), { target: { value: "database" } });
+    expect(screen.queryByText("Fix sidebar")).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "搜索线程" }), { key: "Enter" });
+
+    await waitFor(() => {
+      expect(apiMocks.fetchThread).toHaveBeenCalledWith("thr_2");
+    });
+  });
+
+  it("uses a localized untitled label instead of exposing a missing title thread id", async () => {
+    apiMocks.fetchThreads.mockResolvedValue([
+      { threadId: "thr_secret_id", title: null, preview: "draft", updatedAt: 1, cwd: "/tmp/codex" },
+    ]);
+
+    renderApp();
+
+    expect(await screen.findByText("未命名")).toBeInTheDocument();
+    expect(screen.queryByText("thr_secret_id")).not.toBeInTheDocument();
   });
 
   it("renders thread rows and loads thread detail on click", async () => {
@@ -98,7 +181,7 @@ describe("App", () => {
       { threadId: "thr_2", title: "Second", preview: "bye", updatedAt: 2 },
     ]);
 
-    render(<App />);
+    renderApp();
 
     fireEvent.click(await screen.findByRole("button", { name: "First hello" }));
 
@@ -112,7 +195,7 @@ describe("App", () => {
       { threadId: "thr_1", title: "First", preview: "hello", updatedAt: 1 },
     ]);
 
-    render(<App />);
+    renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "First hello" }));
 
     expect(await screen.findByTestId("user-bubble")).toHaveTextContent("hello");
@@ -154,7 +237,7 @@ describe("App", () => {
       retryableInput: "show the current execution plan",
     });
 
-    render(<App />);
+    renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "First hello" }));
 
     await waitFor(() => {
@@ -168,7 +251,7 @@ describe("App", () => {
       { threadId: "thr_1", title: "First", preview: "hello", updatedAt: 1 },
     ]);
 
-    render(<App />);
+    renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "First hello" }));
 
     await waitFor(() => {
@@ -181,12 +264,12 @@ describe("App", () => {
   });
 
   it("starts a turn from the composer and inserts the user bubble", async () => {
-    render(<App />);
+    renderApp();
 
     fireEvent.change(await screen.findByLabelText("Message input"), {
       target: { value: "new prompt" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "发送" }));
 
     await waitFor(() => {
       expect(apiMocks.startTurn).toHaveBeenCalledWith("thr_new", "new prompt");
@@ -204,10 +287,10 @@ describe("App", () => {
       return stream;
     });
 
-    render(<App />);
+    renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "First hello" }));
 
-    expect(await screen.findByRole("button", { name: "Reconnect" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "重新连接" })).toBeInTheDocument();
   });
 
   it("retries the last input from the runtime banner", async () => {
@@ -241,9 +324,9 @@ describe("App", () => {
       retryableInput: "Retry this command",
     });
 
-    render(<App />);
+    renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "First hello" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Retry last input" }));
+    fireEvent.click(await screen.findByRole("button", { name: "重试上次输入" }));
 
     await waitFor(() => {
       expect(apiMocks.startTurn).toHaveBeenCalledWith("thr_1", "Retry this command");
@@ -290,7 +373,7 @@ describe("App", () => {
       retryableInput: "run tests",
     });
 
-    render(<App />);
+    renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "First hello" }));
 
     expect(await screen.findByRole("button", { name: "Accept" })).toBeInTheDocument();

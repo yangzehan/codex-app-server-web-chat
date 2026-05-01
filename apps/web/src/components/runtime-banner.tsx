@@ -1,4 +1,5 @@
 import type { ThreadRuntimeState } from "@codex-app-server-webchat/shared";
+import { useI18n, type I18nKey } from "../i18n/i18n";
 
 type RuntimeBannerProps = {
   runtime: ThreadRuntimeState;
@@ -9,9 +10,9 @@ type RuntimeBannerProps = {
 
 type RuntimeBannerState =
   | {
-      label: string;
+      labelKey: I18nKey;
       tone: "running" | "waiting" | "failed" | "disconnected";
-      action: null | { label: string; onClick(): void };
+      action: null | { labelKey: I18nKey; onClick(): void };
     }
   | null;
 
@@ -23,15 +24,15 @@ function resolveBannerState(
 ): RuntimeBannerState {
   if (runtime.connection === "disconnected" || runtime.connection === "reconnecting") {
     return {
-      label: runtime.connection === "reconnecting" ? "Disconnected" : "Disconnected",
+      labelKey: runtime.connection === "reconnecting" ? "runtime.reconnecting" : "runtime.disconnected",
       tone: "disconnected",
-      action: { label: runtime.connection === "reconnecting" ? "Reconnecting…" : "Reconnect", onClick: onReconnect },
+      action: { labelKey: runtime.connection === "reconnecting" ? "runtime.reconnecting" : "runtime.reconnect", onClick: onReconnect },
     };
   }
 
   if (runtime.turnState === "waitingApproval") {
     return {
-      label: "Waiting for approval",
+      labelKey: "runtime.waitingApproval",
       tone: "waiting",
       action: null,
     };
@@ -39,15 +40,15 @@ function resolveBannerState(
 
   if (runtime.turnState === "failed") {
     return {
-      label: "Failed",
+      labelKey: "runtime.failed",
       tone: "failed",
-      action: canRetry ? { label: "Retry last input", onClick: onRetry } : null,
+      action: canRetry ? { labelKey: "runtime.retryLastInput", onClick: onRetry } : null,
     };
   }
 
   if (runtime.turnState === "running") {
     return {
-      label: "Running",
+      labelKey: "runtime.running",
       tone: "running",
       action: null,
     };
@@ -57,6 +58,7 @@ function resolveBannerState(
 }
 
 export function RuntimeBanner({ runtime, canRetry, onReconnect, onRetry }: RuntimeBannerProps) {
+  const { t } = useI18n();
   const banner = resolveBannerState(runtime, canRetry, onReconnect, onRetry);
 
   if (banner === null) {
@@ -66,12 +68,12 @@ export function RuntimeBanner({ runtime, canRetry, onReconnect, onRetry }: Runti
   return (
     <section className="runtime-banner" data-tone={banner.tone} aria-live="polite">
       <div className="runtime-banner__content">
-        <p className="runtime-banner__label">{banner.label}</p>
+        <p className="runtime-banner__label">{t(banner.labelKey)}</p>
         {runtime.lastError?.message ? <p className="runtime-banner__detail">{runtime.lastError.message}</p> : null}
       </div>
       {banner.action ? (
         <button className="runtime-banner__action" type="button" onClick={banner.action.onClick}>
-          {banner.action.label}
+          {t(banner.action.labelKey)}
         </button>
       ) : null}
     </section>

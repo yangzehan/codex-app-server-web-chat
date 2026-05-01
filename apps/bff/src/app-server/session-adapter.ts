@@ -12,7 +12,7 @@ type InitializeBootstrap = {
   defaultModel: string | null;
   capabilities: {
     transport: "stdio";
-    approvalsMode: "user";
+    approvalsMode: "auto-decline";
     streamProtocol: "sse";
   };
 };
@@ -47,7 +47,7 @@ const DEFAULT_INITIALIZE_CAPABILITIES = {
 
 const DEFAULT_CAPABILITIES = {
   transport: "stdio" as const,
-  approvalsMode: "user" as const,
+  approvalsMode: "auto-decline" as const,
   streamProtocol: "sse" as const,
 };
 
@@ -95,8 +95,12 @@ export class CodexSessionAdapter {
     return this.initializePromise;
   }
 
-  async listThreads(params?: { archived?: boolean }): Promise<unknown> {
-    return this.client.request("thread/list", { archived: params?.archived ?? null });
+  async listThreads(params?: { archived?: boolean | null; cwd?: string | null; searchTerm?: string | null }): Promise<unknown> {
+    return this.client.request("thread/list", {
+      archived: params?.archived ?? null,
+      ...(params?.cwd ? { cwd: params.cwd } : {}),
+      ...(params?.searchTerm ? { searchTerm: params.searchTerm } : {}),
+    });
   }
 
   async listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown> {
@@ -174,8 +178,9 @@ export class CodexSessionAdapter {
     });
   }
 
-  async startThread(): Promise<any> {
+  async startThread(params?: { cwd?: string | null }): Promise<any> {
     const response = await this.client.request<{ thread: { id: string } }>("thread/start", {
+      ...(params?.cwd ? { cwd: params.cwd } : {}),
       experimentalRawEvents: false,
       persistExtendedHistory: true,
     });
@@ -191,22 +196,27 @@ export class CodexSessionAdapter {
     await this.client.request("thread/unarchive", { threadId });
   }
 
-  async ensureResumed(threadId: string): Promise<void> {
+  async ensureResumed(threadId: string, params?: { cwd?: string | null }): Promise<void> {
     if (this.activeThreads.has(threadId)) {
       return;
     }
 
     await this.client.request("thread/resume", {
       threadId,
+      ...(params?.cwd ? { cwd: params.cwd } : {}),
       persistExtendedHistory: true,
     });
     this.activeThreads.add(threadId);
   }
 
+  async setThreadName(threadId: string, name: string): Promise<unknown> {
+    return this.client.request("thread/name/set", { threadId, name });
+  }
+
   async startTurn(threadId: string, inputText: string): Promise<any> {
     await this.ensureResumed(threadId);
 
-    const response = await this.client.request("turn/start", {
+    const response = await this.client.request<{ turn?: { id?: string } }>("turn/start", {
       threadId,
       input: [{ type: "text", text: inputText }],
     });

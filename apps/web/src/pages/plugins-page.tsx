@@ -1,10 +1,12 @@
 import { useEffect, useState, useMemo } from "react";
 import { useSessionStore } from "../store/session-store";
+import { useI18n } from "../i18n/i18n";
 
 type FilterType = "all" | "installed" | "available";
 type SourceFilterType = "all" | "local" | "official";
 
 export function PluginsPage() {
+  const { t } = useI18n();
   const plugins = useSessionStore((state) => state.plugins);
   const pluginsLoading = useSessionStore((state) => state.pluginsLoading);
   const pluginsError = useSessionStore((state) => state.pluginsError);
@@ -123,7 +125,7 @@ export function PluginsPage() {
       <div className="plugins-page">
         <div className="plugins-page__loading">
           <div className="plugins-page__spinner" />
-          <span>加载插件中...</span>
+          <span>{t("page.loading")}</span>
         </div>
       </div>
     );
@@ -144,9 +146,9 @@ export function PluginsPage() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
-          返回
+          {t("page.back")}
         </button>
-        <h1>插件市场</h1>
+        <h1>{t("page.plugins")}</h1>
       </header>
 
       <div className="plugins-page__toolbar">
@@ -207,7 +209,7 @@ export function PluginsPage() {
           <input
             type="text"
             className="plugins-page__search-input"
-            placeholder="搜索插件..."
+            placeholder={t("page.searchPlugins")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -235,7 +237,7 @@ export function PluginsPage() {
                 ? "没有找到可用的插件"
                 : searchQuery
                 ? "没有找到匹配的插件"
-                : "暂无可用插件"}
+                : t("page.noPlugins")}
             </p>
             {sourceFilter !== "all" && (
               <button
@@ -314,7 +316,7 @@ export function PluginsPage() {
                             })
                       }
                     >
-                      {isLoading ? "处理中..." : isInstalled ? "卸载" : "安装"}
+                      {isLoading ? t("page.processing") : isInstalled ? t("page.uninstall") : t("page.install")}
                     </button>
                   </div>
                 </div>

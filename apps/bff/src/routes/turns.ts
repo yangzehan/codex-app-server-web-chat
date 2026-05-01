@@ -1,15 +1,53 @@
 import type { FastifyInstance } from "fastify";
 
 type TurnsAdapter = {
+  readThread(threadId: string): Promise<{ thread: any }>;
+  setThreadName(threadId: string, name: string): Promise<unknown>;
   startTurn(threadId: string, inputText: string): Promise<unknown>;
   abortTurn(threadId: string): Promise<unknown>;
 };
+
+function firstUserText(thread: any): string | null {
+  for (const turn of thread?.turns ?? []) {
+    for (const item of turn?.items ?? []) {
+      if (item?.type !== "userMessage") {
+        continue;
+      }
+      const text = item.content?.find?.((content: any) => content?.type === "text")?.text;
+      if (typeof text === "string" && text.trim()) {
+        return text.trim();
+      }
+    }
+  }
+  return null;
+}
+
+function titleFromInput(inputText: string): string {
+  const normalized = inputText.trim().replace(/\s+/g, " ");
+  if (normalized.length <= 80) {
+    return normalized;
+  }
+  return `${normalized.slice(0, 77).trimEnd()}...`;
+}
 
 export function registerTurnRoutes(app: FastifyInstance, adapter: TurnsAdapter): void {
   app.post<{ Params: { threadId: string }; Body: { inputText: string } }>(
     "/api/threads/:threadId/turns",
     async (request) => {
-      return adapter.startTurn(request.params.threadId, request.body.inputText);
+      const inputText = request.body.inputText;
+      try {
+        const result = await adapter.readThread(request.params.threadId);
+        if (!result.thread?.name && !firstUserText(result.thread)) {
+          const title = titleFromInput(inputText);
+          if (title) {
+            await adapter.setThreadName(request.params.threadId, title);
+          }
+        }
+      } catch {
+        // Naming is best-effort; the turn itself should still start if reading metadata fails.
+      }
+
+      return adapter.startTurn(request.params.threadId, inputText);
     },
   );
 
