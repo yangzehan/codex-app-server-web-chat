@@ -36,6 +36,16 @@ type AdapterOptions = {
   onUiEvent?: (event: { type: string; threadId: string; [key: string]: unknown }) => void;
 };
 
+type ApprovalPolicy = "untrusted" | "on-failure" | "on-request" | "never";
+
+type ThreadRuntimeOverrides = {
+  cwd?: string | null;
+  model?: string | null;
+  approvalPolicy?: ApprovalPolicy | null;
+  sandbox?: "read-only" | "workspace-write" | "danger-full-access" | null;
+  sandboxPolicy?: { type: "dangerFullAccess" } | null;
+};
+
 const DEFAULT_CLIENT_INFO = {
   name: "codex-app-server-webchat",
   version: "0.0.0",
@@ -111,6 +121,10 @@ export class CodexSessionAdapter {
     return this.client.request("mcpServerStatus/list", {});
   }
 
+  async listModels(params?: { cursor?: string | null; limit?: number | null; includeHidden?: boolean | null }): Promise<unknown> {
+    return this.client.request("model/list", params ?? {});
+  }
+
   async listPlugins(params?: { cwds?: string[]; forceRemoteSync?: boolean }): Promise<unknown> {
     return this.client.request("plugin/list", params ?? {});
   }
@@ -178,9 +192,12 @@ export class CodexSessionAdapter {
     });
   }
 
-  async startThread(params?: { cwd?: string | null }): Promise<any> {
+  async startThread(params?: ThreadRuntimeOverrides): Promise<any> {
     const response = await this.client.request<{ thread: { id: string } }>("thread/start", {
       ...(params?.cwd ? { cwd: params.cwd } : {}),
+      ...(params?.model ? { model: params.model } : {}),
+      ...(params?.approvalPolicy ? { approvalPolicy: params.approvalPolicy } : {}),
+      ...(params?.sandbox ? { sandbox: params.sandbox } : {}),
       experimentalRawEvents: false,
       persistExtendedHistory: true,
     });
@@ -196,7 +213,7 @@ export class CodexSessionAdapter {
     await this.client.request("thread/unarchive", { threadId });
   }
 
-  async ensureResumed(threadId: string, params?: { cwd?: string | null }): Promise<void> {
+  async ensureResumed(threadId: string, params?: ThreadRuntimeOverrides): Promise<void> {
     if (this.activeThreads.has(threadId)) {
       return;
     }
@@ -204,6 +221,9 @@ export class CodexSessionAdapter {
     await this.client.request("thread/resume", {
       threadId,
       ...(params?.cwd ? { cwd: params.cwd } : {}),
+      ...(params?.model ? { model: params.model } : {}),
+      ...(params?.approvalPolicy ? { approvalPolicy: params.approvalPolicy } : {}),
+      ...(params?.sandbox ? { sandbox: params.sandbox } : {}),
       persistExtendedHistory: true,
     });
     this.activeThreads.add(threadId);
@@ -213,12 +233,15 @@ export class CodexSessionAdapter {
     return this.client.request("thread/name/set", { threadId, name });
   }
 
-  async startTurn(threadId: string, inputText: string): Promise<any> {
-    await this.ensureResumed(threadId);
+  async startTurn(threadId: string, inputText: string, overrides?: Omit<ThreadRuntimeOverrides, "cwd">): Promise<any> {
+    await this.ensureResumed(threadId, overrides);
 
     const response = await this.client.request<{ turn?: { id?: string } }>("turn/start", {
       threadId,
       input: [{ type: "text", text: inputText }],
+      ...(overrides?.model ? { model: overrides.model } : {}),
+      ...(overrides?.approvalPolicy ? { approvalPolicy: overrides.approvalPolicy } : {}),
+      ...(overrides?.sandboxPolicy ? { sandboxPolicy: overrides.sandboxPolicy } : {}),
     });
     // Store the turnId for abort
     if (response.turn?.id) {

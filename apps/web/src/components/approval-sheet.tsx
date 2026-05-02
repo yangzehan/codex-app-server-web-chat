@@ -16,7 +16,7 @@ export function ApprovalSheet({ request, isSubmitting, onRespond }: ApprovalShee
       <header className="approval-sheet__header">
         <p className="approval-sheet__eyebrow">Runtime decision</p>
         <h3 className="approval-sheet__title">Waiting for approval</h3>
-        {request.reason ? <p className="approval-sheet__summary">{request.reason}</p> : null}
+        {"reason" in request && request.reason ? <p className="approval-sheet__summary">{request.reason}</p> : null}
       </header>
       <div className="approval-sheet__body">
         {request.kind === "commandApproval" ? (
@@ -26,17 +26,22 @@ export function ApprovalSheet({ request, isSubmitting, onRespond }: ApprovalShee
             <p className="approval-sheet__label">Working directory</p>
             <p className="approval-sheet__value">{request.cwd}</p>
           </div>
-        ) : (
+        ) : request.kind === "fileChangeApproval" ? (
           <div className="approval-sheet__stack">
             <p className="approval-sheet__label">File changes</p>
             <ul className="approval-sheet__changes">
               {request.changesSummary.map((change) => (
-                <li key={`${change.kind}:${change.path}`} className="approval-sheet__change">
+                <li key={change.kind + ":" + change.path} className="approval-sheet__change">
                   <span>{change.path}</span>
                   <span className="approval-sheet__change-kind">{change.kind}</span>
                 </li>
               ))}
             </ul>
+          </div>
+        ) : (
+          <div className="approval-sheet__stack">
+            <p className="approval-sheet__label">Request</p>
+            <p className="approval-sheet__value">{request.kind === "mcpElicitation" ? request.message : "Permissions change"}</p>
           </div>
         )}
       </div>

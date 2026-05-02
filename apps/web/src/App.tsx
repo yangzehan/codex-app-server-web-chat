@@ -12,7 +12,9 @@ import {
   respondToServerRequest,
   startTurn,
   subscribeThreadStream,
+  type ApprovalPolicy,
   type Project,
+  type SandboxMode,
   type ThreadStreamSubscription,
   type ThreadSummary,
 } from "./lib/api";
@@ -23,7 +25,7 @@ import { Composer } from "./components/composer";
 import { EmptyState } from "./components/empty-state";
 import { ErrorState } from "./components/error-state";
 import { RuntimeBanner } from "./components/runtime-banner";
-import { useSessionStore } from "./store/session-store";
+import { useSessionStore, type PermissionMode } from "./store/session-store";
 import { LogPage } from "./components/log-page";
 import { ArchiveMenu } from "./components/archive-menu";
 import { SkillsPage } from "./pages/skills-page";
@@ -56,6 +58,19 @@ function titleFromInput(inputText: string): string {
     return normalized;
   }
   return `${normalized.slice(0, 77).trimEnd()}...`;
+}
+
+type RuntimeOptions = {
+  model?: string | null;
+  approvalPolicy?: ApprovalPolicy | null;
+  sandbox?: SandboxMode | null;
+};
+
+function buildRuntimeOptions(model: string | null, permissionMode: PermissionMode): RuntimeOptions {
+  if (permissionMode === "auto") {
+    return { model, approvalPolicy: "never", sandbox: "danger-full-access" };
+  }
+  return { model, approvalPolicy: permissionMode, sandbox: null };
 }
 
 export default function App() {
@@ -101,6 +116,8 @@ export default function App() {
   const skills = useSessionStore((state) => state.skills);
   const skillsLoading = useSessionStore((state) => state.skillsLoading);
   const fetchSkills = useSessionStore((state) => state.fetchSkills);
+  const selectedModelId = useSessionStore((state) => state.selectedModelId);
+  const selectedPermissionMode = useSessionStore((state) => state.selectedPermissionMode);
 
   const path = typeof window !== "undefined" ? window.location.pathname : "/";
   const currentPage = path === "/logs" ? "logs"
@@ -308,7 +325,7 @@ export default function App() {
 
     setSubmitting(true);
     try {
-      const thread = await createThread({ projectId });
+      const thread = await createThread({ projectId, ...buildRuntimeOptions(selectedModelId, selectedPermissionMode) });
       startTransition(() => {
         addThreadToGroup(thread, projectId);
         ensureThreadDetail(thread.threadId);
@@ -345,7 +362,11 @@ export default function App() {
       let threadProjectId = activeProjectId;
 
       if (!threadId) {
-        const thread = await createThread({ projectId: threadProjectId, quickChatTitle: threadProjectId ? null : trimmed });
+        const thread = await createThread({
+          projectId: threadProjectId,
+          quickChatTitle: threadProjectId ? null : trimmed,
+          ...buildRuntimeOptions(selectedModelId, selectedPermissionMode),
+        });
         const titledThread = {
           ...thread,
           title: thread.title || titleFromInput(trimmed),
@@ -361,7 +382,7 @@ export default function App() {
 
       if (!threadId) return;
 
-      const result = await startTurn(threadId, trimmed);
+      const result = await startTurn(threadId, trimmed, buildRuntimeOptions(selectedModelId, selectedPermissionMode));
       startTransition(() => {
         applyFirstInputTitle(threadId, threadProjectId, trimmed);
         ensureThreadDetail(threadId);

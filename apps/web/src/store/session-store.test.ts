@@ -185,4 +185,27 @@ describe("session store", () => {
     expect(store.getState().threadDetails["thread-1"]?.retryableInput).toBe("Retry this");
     expect(store.getState().threadDetails["thread-1"]?.runtime.turnState).toBe("running");
   });
+
+  it("persists the auto permission mode", () => {
+    window.localStorage.clear();
+    const store = createSessionStore();
+
+    store.getState().setSelectedPermissionMode("auto");
+
+    expect(store.getState().selectedPermissionMode).toBe("auto");
+    expect(JSON.parse(window.localStorage.getItem("codex-webchat-composer-settings") ?? "{}")).toMatchObject({
+      selectedPermissionMode: "auto",
+    });
+  });
+
+  it("migrates the previous approval policy setting", () => {
+    window.localStorage.setItem(
+      "codex-webchat-composer-settings",
+      JSON.stringify({ selectedModelId: "gpt-5.4", selectedApprovalPolicy: "never" }),
+    );
+    const store = createSessionStore();
+
+    expect(store.getState().selectedModelId).toBe("gpt-5.4");
+    expect(store.getState().selectedPermissionMode).toBe("never");
+  });
 });

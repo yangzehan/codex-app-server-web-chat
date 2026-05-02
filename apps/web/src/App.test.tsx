@@ -13,9 +13,14 @@ const apiMocks = vi.hoisted(() => ({
   fetchThreads: vi.fn(),
   createThread: vi.fn(),
   fetchThread: vi.fn(),
+  fetchModels: vi.fn(),
   startTurn: vi.fn(),
+  archiveThread: vi.fn(),
+  unarchiveThread: vi.fn(),
+  readPlugin: vi.fn(),
   respondToServerRequest: vi.fn(),
   subscribeThreadStream: vi.fn(),
+  subscribeGlobalStream: vi.fn(),
 }));
 
 vi.mock("./lib/api", () => apiMocks);
@@ -95,7 +100,33 @@ describe("App", () => {
       draftInput: null,
       retryableInput: null,
     });
+    apiMocks.fetchModels.mockResolvedValue({
+      data: [
+        {
+          id: "gpt-5.4",
+          model: "gpt-5.4",
+          displayName: "GPT-5.4",
+          description: "Default model",
+          hidden: false,
+          isDefault: true,
+          supportedReasoningEfforts: [],
+        },
+        {
+          id: "gpt-5.5",
+          model: "gpt-5.5",
+          displayName: "GPT-5.5",
+          description: "Larger model",
+          hidden: false,
+          isDefault: false,
+          supportedReasoningEfforts: [],
+        },
+      ],
+      nextCursor: null,
+    });
     apiMocks.startTurn.mockResolvedValue({ turnId: "turn_2", userText: "new prompt" });
+    apiMocks.archiveThread.mockResolvedValue(undefined);
+    apiMocks.unarchiveThread.mockResolvedValue(undefined);
+    apiMocks.readPlugin.mockResolvedValue({});
     apiMocks.respondToServerRequest.mockResolvedValue(undefined);
     apiMocks.subscribeThreadStream.mockReturnValue({ close: vi.fn() });
   });
@@ -266,15 +297,32 @@ describe("App", () => {
   it("starts a turn from the composer and inserts the user bubble", async () => {
     renderApp();
 
+    fireEvent.click(await screen.findByRole("button", { name: /模型/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /GPT-5.5/ }));
+    fireEvent.click(screen.getByRole("button", { name: /默认权限/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /按需确认/ }));
+
     fireEvent.change(await screen.findByLabelText("Message input"), {
       target: { value: "new prompt" },
     });
     fireEvent.click(screen.getByRole("button", { name: "发送" }));
 
     await waitFor(() => {
-      expect(apiMocks.startTurn).toHaveBeenCalledWith("thr_new", "new prompt");
+      expect(apiMocks.createThread).toHaveBeenCalledWith({
+        projectId: null,
+        quickChatTitle: "new prompt",
+        model: "gpt-5.5",
+        approvalPolicy: "on-request",
+        sandbox: null,
+      });
+      expect(apiMocks.startTurn).toHaveBeenCalledWith("thr_new", "new prompt", {
+        model: "gpt-5.5",
+        approvalPolicy: "on-request",
+        sandbox: null,
+      });
     });
     expect(await screen.findByText("new prompt")).toBeInTheDocument();
+    expect(window.localStorage.getItem("codex-webchat-composer-settings")).toContain("gpt-5.5");
   });
 
   it("shows reconnect when the active thread stream disconnects", async () => {
@@ -329,7 +377,11 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: "重试上次输入" }));
 
     await waitFor(() => {
-      expect(apiMocks.startTurn).toHaveBeenCalledWith("thr_1", "Retry this command");
+      expect(apiMocks.startTurn).toHaveBeenCalledWith("thr_1", "Retry this command", {
+        model: "gpt-5.4",
+        approvalPolicy: "on-failure",
+        sandbox: null,
+      });
     });
   });
 

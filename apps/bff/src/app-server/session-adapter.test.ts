@@ -123,7 +123,7 @@ describe("CodexSessionAdapter", () => {
     });
   });
 
-  it("reads and starts threads with MVP defaults and optional cwd", async () => {
+  it("reads and starts threads with MVP defaults, cwd, model, and approval policy", async () => {
     const client = new FakeJsonRpcClient();
     client.onRequest("thread/read", () => ({ thread: createThread("thr_read") }));
     client.onRequest("thread/start", () => ({
@@ -141,7 +141,7 @@ describe("CodexSessionAdapter", () => {
     const adapter = new CodexSessionAdapter(client);
 
     await adapter.readThread("thr_read");
-    await adapter.startThread({ cwd: "/workspace/project" });
+    await adapter.startThread({ cwd: "/workspace/project", model: "gpt-5.4", approvalPolicy: "on-request", sandbox: "danger-full-access" });
 
     expect(client.requestCalls).toEqual([
       {
@@ -155,6 +155,9 @@ describe("CodexSessionAdapter", () => {
         method: "thread/start",
         params: {
           cwd: "/workspace/project",
+          model: "gpt-5.4",
+          approvalPolicy: "on-request",
+          sandbox: "danger-full-access",
           experimentalRawEvents: false,
           persistExtendedHistory: true,
         },
@@ -186,7 +189,12 @@ describe("CodexSessionAdapter", () => {
 
     const adapter = new CodexSessionAdapter(client);
 
-    await adapter.startTurn("thr_1", "hello");
+    await adapter.startTurn("thr_1", "hello", {
+      model: "gpt-5.4",
+      approvalPolicy: "never",
+      sandbox: "danger-full-access",
+      sandboxPolicy: { type: "dangerFullAccess" },
+    });
     await adapter.startTurn("thr_1", "again");
 
     expect(client.requestCalls).toEqual([
@@ -194,6 +202,9 @@ describe("CodexSessionAdapter", () => {
         method: "thread/resume",
         params: {
           threadId: "thr_1",
+          model: "gpt-5.4",
+          approvalPolicy: "never",
+          sandbox: "danger-full-access",
           persistExtendedHistory: true,
         },
       },
@@ -202,6 +213,9 @@ describe("CodexSessionAdapter", () => {
         params: {
           threadId: "thr_1",
           input: [{ type: "text", text: "hello" }],
+          model: "gpt-5.4",
+          approvalPolicy: "never",
+          sandboxPolicy: { type: "dangerFullAccess" },
         },
       },
       {
@@ -229,6 +243,29 @@ describe("CodexSessionAdapter", () => {
           archived: false,
           cwd: "/workspace/project",
           searchTerm: "setup",
+        },
+      },
+    ]);
+  });
+
+  it("lists available models", async () => {
+    const client = new FakeJsonRpcClient();
+    client.onRequest("model/list", () => ({
+      data: [{ id: "gpt-5.4", model: "gpt-5.4", displayName: "GPT-5.4", hidden: false, isDefault: true }],
+      nextCursor: null,
+    }));
+
+    const adapter = new CodexSessionAdapter(client);
+
+    await adapter.listModels({ includeHidden: false, limit: 50, cursor: null });
+
+    expect(client.requestCalls).toEqual([
+      {
+        method: "model/list",
+        params: {
+          includeHidden: false,
+          limit: 50,
+          cursor: null,
         },
       },
     ]);

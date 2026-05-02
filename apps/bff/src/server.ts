@@ -17,6 +17,7 @@ import { registerMcpRoutes } from "./routes/mcp";
 import { registerPluginsRoutes } from "./routes/plugins";
 import { registerAccountRoutes } from "./routes/account";
 import { registerConfigRoutes } from "./routes/config";
+import { registerModelRoutes } from "./routes/models";
 import { registerProjectRoutes } from "./routes/projects";
 import { handleThreadStream, handleGlobalStream } from "./routes/stream";
 
@@ -25,6 +26,7 @@ type AppAdapter = {
   listThreads(params?: { archived?: boolean | null; cwd?: string | null; searchTerm?: string | null }): Promise<unknown>;
   listSkills(params?: { cwds?: string[]; forceReload?: boolean }): Promise<unknown>;
   listMcpServers(): Promise<unknown>;
+  listModels(params?: { cursor?: string | null; limit?: number | null; includeHidden?: boolean | null }): Promise<unknown>;
   authenticateMcpServer(serverName: string, bearerToken: string): Promise<{ success: boolean; error?: string }>;
   readSkillFile(path: string): Promise<unknown>;
   startThread(params?: { cwd?: string | null }): Promise<unknown>;
@@ -81,6 +83,7 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   registerLogRoutes(app, logger);
   registerSkillsRoutes(app, options.adapter);
   registerMcpRoutes(app, options.adapter);
+  registerModelRoutes(app, options.adapter);
   registerPluginsRoutes(app, options.adapter);
   registerAccountRoutes(app, options.adapter);
   registerConfigRoutes(app, options.adapter);

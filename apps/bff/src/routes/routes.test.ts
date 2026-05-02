@@ -65,6 +65,10 @@ describe("routes", () => {
         },
       })),
       listThreads: vi.fn(async () => ({ data: [createThread("thr_1")], nextCursor: null })),
+      listModels: vi.fn(async () => ({
+        data: [{ id: "gpt-5.4", model: "gpt-5.4", displayName: "GPT-5.4", hidden: false, isDefault: true }],
+        nextCursor: null,
+      })),
       startThread: vi.fn(async () => ({ thread: createThread("thr_new") })),
       readThread: vi.fn(async () => ({ thread: createThread("thr_1") })),
       startTurn: vi.fn(async () => ({
@@ -85,12 +89,17 @@ describe("routes", () => {
 
     const bootstrap = await server.inject({ method: "GET", url: "/api/session/bootstrap" });
     const threads = await server.inject({ method: "GET", url: "/api/threads" });
-    const create = await server.inject({ method: "POST", url: "/api/threads" });
+    const models = await server.inject({ method: "GET", url: "/api/models?includeHidden=false&limit=50" });
+    const create = await server.inject({
+      method: "POST",
+      url: "/api/threads",
+      payload: { model: "gpt-5.4", approvalPolicy: "never", sandbox: "danger-full-access" },
+    });
     const detail = await server.inject({ method: "GET", url: "/api/threads/thr_1" });
     const turn = await server.inject({
       method: "POST",
       url: "/api/threads/thr_1/turns",
-      payload: { inputText: "hello" },
+      payload: { inputText: "hello", model: "gpt-5.4", approvalPolicy: "never", sandbox: "danger-full-access" },
     });
     const stream = await server.inject({
       method: "GET",
@@ -112,8 +121,18 @@ describe("routes", () => {
     expect(threads.statusCode).toBe(200);
     expect(threads.json()).toMatchObject({ data: [{ id: "thr_1" }] });
 
+    expect(models.statusCode).toBe(200);
+    expect(models.json()).toMatchObject({ data: [{ id: "gpt-5.4" }], nextCursor: null });
+    expect(adapter.listModels).toHaveBeenCalledWith({ cursor: null, limit: 50, includeHidden: false });
+
     expect(create.statusCode).toBe(200);
     expect(create.json()).toMatchObject({ thread: { id: "thr_new" } });
+    expect(adapter.startThread).toHaveBeenCalledWith({
+      cwd: null,
+      model: "gpt-5.4",
+      approvalPolicy: "never",
+      sandbox: "danger-full-access",
+    });
 
     expect(detail.statusCode).toBe(200);
     expect(detail.json()).toMatchObject({
@@ -131,7 +150,12 @@ describe("routes", () => {
 
     expect(turn.statusCode).toBe(200);
     expect(turn.json()).toMatchObject({ turn: { id: "turn_2" } });
-    expect(adapter.startTurn).toHaveBeenCalledWith("thr_1", "hello");
+    expect(adapter.startTurn).toHaveBeenCalledWith("thr_1", "hello", {
+      model: "gpt-5.4",
+      approvalPolicy: "never",
+      sandbox: "danger-full-access",
+      sandboxPolicy: { type: "dangerFullAccess" },
+    });
 
     expect(stream.statusCode).toBe(200);
     expect(stream.headers["content-type"]).toContain("text/event-stream");

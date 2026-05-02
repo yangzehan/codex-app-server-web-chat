@@ -4,7 +4,7 @@ import { createQuickChatCwd, type SqliteProjectStore } from "../app-server/proje
 
 type ThreadsAdapter = {
   listThreads(params?: { archived?: boolean | null; cwd?: string | null; searchTerm?: string | null }): Promise<unknown>;
-  startThread(params?: { cwd?: string | null }): Promise<unknown>;
+  startThread(params?: { cwd?: string | null; model?: string | null; approvalPolicy?: ApprovalPolicy | null; sandbox?: SandboxMode | null }): Promise<unknown>;
   readThread(threadId: string): Promise<{ thread: any }>;
   archiveThread(threadId: string): Promise<void>;
   unarchiveThread(threadId: string): Promise<void>;
@@ -19,7 +19,13 @@ type ThreadQuery = {
 type CreateThreadBody = {
   projectId?: string | null;
   quickChatTitle?: string | null;
+  model?: string | null;
+  approvalPolicy?: ApprovalPolicy | null;
+  sandbox?: SandboxMode | null;
 };
+
+type ApprovalPolicy = "untrusted" | "on-failure" | "on-request" | "never";
+type SandboxMode = "read-only" | "workspace-write" | "danger-full-access";
 
 function notFound(message: string): Error & { statusCode?: number } {
   const error = new Error(message) as Error & { statusCode?: number };
@@ -51,7 +57,12 @@ export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapt
 
     const quickChatTitle = request.body?.quickChatTitle?.trim();
     const cwd = project?.path ?? (quickChatTitle ? createQuickChatCwd(quickChatTitle) : null);
-    return adapter.startThread({ cwd });
+    return adapter.startThread({
+      cwd,
+      model: request.body?.model ?? null,
+      approvalPolicy: request.body?.approvalPolicy ?? null,
+      sandbox: request.body?.sandbox ?? null,
+    });
   });
 
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId", async (request) => {

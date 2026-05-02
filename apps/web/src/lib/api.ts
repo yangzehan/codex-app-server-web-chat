@@ -1,12 +1,13 @@
 import type {
   McpServerStatus,
+  Model,
   PendingServerRequest,
   Thread,
   ThreadListResponse,
   ThreadStartResponse,
   ThreadViewModel,
 } from "@codex-app-server-webchat/shared";
-import { subscribeThreadStream, type ThreadStreamSubscription } from "./sse";
+import { subscribeGlobalStream, subscribeThreadStream, type ThreadStreamSubscription } from "./sse";
 
 const API_BASE = "/api";
 
@@ -42,6 +43,8 @@ export type BootstrapPayload = {
 };
 
 export type ServerRequestDecision = "accept" | "decline";
+export type ApprovalPolicy = "untrusted" | "on-failure" | "on-request" | "never";
+export type SandboxMode = "read-only" | "workspace-write" | "danger-full-access";
 
 function toThreadSummary(thread: Thread): ThreadSummary {
   return {
@@ -127,7 +130,13 @@ export async function unarchiveThread(threadId: string): Promise<void> {
   }
 }
 
-export async function createThread(options?: { projectId?: string | null; quickChatTitle?: string | null }): Promise<ThreadSummary> {
+export async function createThread(options?: {
+  projectId?: string | null;
+  quickChatTitle?: string | null;
+  model?: string | null;
+  approvalPolicy?: ApprovalPolicy | null;
+  sandbox?: SandboxMode | null;
+}): Promise<ThreadSummary> {
   const response = await handleResponse<ThreadStartResponse>(
     await fetch(`${API_BASE}/threads`, {
       method: "POST",
@@ -142,12 +151,16 @@ export async function fetchThread(threadId: string): Promise<ThreadViewModel> {
   return handleResponse(await fetch(`${API_BASE}/threads/${encodeURIComponent(threadId)}`));
 }
 
-export async function startTurn(threadId: string, inputText: string): Promise<{ turnId: string; userText: string }> {
+export async function startTurn(
+  threadId: string,
+  inputText: string,
+  options?: { model?: string | null; approvalPolicy?: ApprovalPolicy | null; sandbox?: SandboxMode | null },
+): Promise<{ turnId: string; userText: string }> {
   const response = await handleResponse<{ turn: { id: string } }>(
     await fetch(`${API_BASE}/threads/${encodeURIComponent(threadId)}/turns`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ inputText }),
+      body: JSON.stringify({ inputText, ...(options ?? {}) }),
     }),
   );
 
@@ -155,6 +168,19 @@ export async function startTurn(threadId: string, inputText: string): Promise<{ 
     turnId: response.turn.id,
     userText: inputText,
   };
+}
+
+export async function fetchModels(params?: {
+  cursor?: string | null;
+  limit?: number | null;
+  includeHidden?: boolean | null;
+}): Promise<{ data: Model[]; nextCursor: string | null }> {
+  const query = new URLSearchParams();
+  if (params?.cursor) query.set("cursor", params.cursor);
+  if (params?.limit !== undefined && params.limit !== null) query.set("limit", String(params.limit));
+  if (params?.includeHidden !== undefined && params.includeHidden !== null) query.set("includeHidden", String(params.includeHidden));
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  return handleResponse(await fetch(`${API_BASE}/models${suffix}`));
 }
 
 export async function abortTurn(threadId: string): Promise<void> {

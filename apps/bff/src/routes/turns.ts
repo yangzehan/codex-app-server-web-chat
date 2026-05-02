@@ -3,9 +3,12 @@ import type { FastifyInstance } from "fastify";
 type TurnsAdapter = {
   readThread(threadId: string): Promise<{ thread: any }>;
   setThreadName(threadId: string, name: string): Promise<unknown>;
-  startTurn(threadId: string, inputText: string): Promise<unknown>;
+  startTurn(threadId: string, inputText: string, options?: { model?: string | null; approvalPolicy?: ApprovalPolicy | null; sandbox?: SandboxMode | null; sandboxPolicy?: { type: "dangerFullAccess" } | null }): Promise<unknown>;
   abortTurn(threadId: string): Promise<unknown>;
 };
+
+type ApprovalPolicy = "untrusted" | "on-failure" | "on-request" | "never";
+type SandboxMode = "read-only" | "workspace-write" | "danger-full-access";
 
 function firstUserText(thread: any): string | null {
   for (const turn of thread?.turns ?? []) {
@@ -31,7 +34,7 @@ function titleFromInput(inputText: string): string {
 }
 
 export function registerTurnRoutes(app: FastifyInstance, adapter: TurnsAdapter): void {
-  app.post<{ Params: { threadId: string }; Body: { inputText: string } }>(
+  app.post<{ Params: { threadId: string }; Body: { inputText: string; model?: string | null; approvalPolicy?: ApprovalPolicy | null; sandbox?: SandboxMode | null } }>(
     "/api/threads/:threadId/turns",
     async (request) => {
       const inputText = request.body.inputText;
@@ -47,7 +50,12 @@ export function registerTurnRoutes(app: FastifyInstance, adapter: TurnsAdapter):
         // Naming is best-effort; the turn itself should still start if reading metadata fails.
       }
 
-      return adapter.startTurn(request.params.threadId, inputText);
+      return adapter.startTurn(request.params.threadId, inputText, {
+        model: request.body.model ?? null,
+        approvalPolicy: request.body.approvalPolicy ?? null,
+        sandbox: request.body.sandbox ?? null,
+        sandboxPolicy: request.body.sandbox === "danger-full-access" ? { type: "dangerFullAccess" } : null,
+      });
     },
   );
 

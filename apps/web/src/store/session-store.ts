@@ -1,6 +1,7 @@
 import {
   applyLiveUiEvent,
   type McpServerStatus,
+  type Model,
   type PluginDetail,
   type SkillCwdEntry,
   type ThreadRuntimeState,
@@ -8,8 +9,49 @@ import {
   type UiEvent,
 } from "@codex-app-server-webchat/shared";
 import { create } from "zustand";
-import type { ThreadSummary } from "../lib/api";
+import type { ApprovalPolicy, ThreadSummary } from "../lib/api";
 import { archiveThread as apiArchiveThread, readPlugin, unarchiveThread as apiUnarchiveThread } from "../lib/api";
+
+export type PermissionMode = ApprovalPolicy | "auto";
+
+const COMPOSER_SETTINGS_STORAGE_KEY = "codex-webchat-composer-settings";
+const DEFAULT_PERMISSION_MODE: PermissionMode = "on-failure";
+
+type ComposerSettings = {
+  selectedModelId: string | null;
+  selectedPermissionMode: PermissionMode;
+};
+
+function readComposerSettings(): ComposerSettings {
+  if (typeof window === "undefined") {
+    return { selectedModelId: null, selectedPermissionMode: DEFAULT_PERMISSION_MODE };
+  }
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(COMPOSER_SETTINGS_STORAGE_KEY) ?? "null") as
+      | (Partial<ComposerSettings> & { selectedApprovalPolicy?: unknown })
+      | null;
+    const storedPermissionMode = parsed?.selectedPermissionMode ?? parsed?.selectedApprovalPolicy;
+    return {
+      selectedModelId: typeof parsed?.selectedModelId === "string" ? parsed.selectedModelId : null,
+      selectedPermissionMode: isPermissionMode(storedPermissionMode) ? storedPermissionMode : DEFAULT_PERMISSION_MODE,
+    };
+  } catch {
+    return { selectedModelId: null, selectedPermissionMode: DEFAULT_PERMISSION_MODE };
+  }
+}
+
+function isApprovalPolicy(value: unknown): value is ApprovalPolicy {
+  return value === "untrusted" || value === "on-failure" || value === "on-request" || value === "never";
+}
+
+function isPermissionMode(value: unknown): value is PermissionMode {
+  return value === "auto" || isApprovalPolicy(value);
+}
+
+function persistComposerSettings(settings: ComposerSettings): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(COMPOSER_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+}
 
 export interface Plugin {
   id: string;
@@ -54,6 +96,14 @@ type SessionState = {
   isLoadingThreads: boolean;
   isLoadingThread: boolean;
   isSubmitting: boolean;
+  models: Model[];
+  modelsLoading: boolean;
+  modelsError: string | null;
+  selectedModelId: string | null;
+  selectedPermissionMode: PermissionMode;
+  fetchModels(): Promise<void>;
+  setSelectedModelId(modelId: string | null): void;
+  setSelectedPermissionMode(policy: PermissionMode): void;
   skills: SkillCwdEntry[];
   skillsLoading: boolean;
   skillsError: string | null;
@@ -93,7 +143,10 @@ type SessionState = {
 };
 
 export const createSessionStore = () =>
-  create<SessionState>((set, get) => ({
+  create<SessionState>((set, get) => {
+    const initialComposerSettings = readComposerSettings();
+
+    return ({
     threadIndex: [],
     archivedThreads: [],
     activeThreadId: null,
@@ -103,6 +156,11 @@ export const createSessionStore = () =>
     isLoadingThreads: false,
     isLoadingThread: false,
     isSubmitting: false,
+    models: [],
+    modelsLoading: false,
+    modelsError: null,
+    selectedModelId: initialComposerSettings.selectedModelId,
+    selectedPermissionMode: initialComposerSettings.selectedPermissionMode,
     skills: [],
     skillsLoading: false,
     skillsError: null,
@@ -114,6 +172,34 @@ export const createSessionStore = () =>
     pluginsError: null,
     pluginDetail: null,
     installedPlugins: new Set<string>(),
+    async fetchModels() {
+      set({ modelsLoading: true, modelsError: null });
+      try {
+        const { fetchModels: apiFetchModels } = await import("../lib/api");
+        const response = await apiFetchModels({ includeHidden: false, limit: 50 });
+        const currentSelectedModelId = get().selectedModelId;
+        const defaultModel = response.data.find((model) => model.isDefault) ?? response.data[0] ?? null;
+        const nextSelectedModelId = currentSelectedModelId ?? defaultModel?.model ?? null;
+        set({ models: response.data, selectedModelId: nextSelectedModelId, modelsLoading: false });
+        persistComposerSettings({
+          selectedModelId: nextSelectedModelId,
+          selectedPermissionMode: get().selectedPermissionMode,
+        });
+      } catch (error) {
+        set({
+          modelsError: error instanceof Error ? error.message : "Failed to fetch models",
+          modelsLoading: false,
+        });
+      }
+    },
+    setSelectedModelId(modelId) {
+      set({ selectedModelId: modelId });
+      persistComposerSettings({ selectedModelId: modelId, selectedPermissionMode: get().selectedPermissionMode });
+    },
+    setSelectedPermissionMode(policy) {
+      set({ selectedPermissionMode: policy });
+      persistComposerSettings({ selectedModelId: get().selectedModelId, selectedPermissionMode: policy });
+    },
     async fetchSkills() {
       set({ skillsLoading: true, skillsError: null });
       try {
@@ -267,13 +353,17 @@ export const createSessionStore = () =>
       });
     },
     applyEvent(event) {
+      if (!("threadId" in event) || typeof event.threadId !== "string") {
+        return;
+      }
+      const threadId = event.threadId;
       set((state) => {
-        const existing = state.threadDetails[event.threadId] ?? createEmptyThread(event.threadId);
+        const existing = state.threadDetails[threadId] ?? createEmptyThread(threadId);
 
         return {
           threadDetails: {
             ...state.threadDetails,
-            [event.threadId]: applyLiveUiEvent(existing, event),
+            [threadId]: applyLiveUiEvent(existing, event),
           },
         };
       });
@@ -361,6 +451,7 @@ export const createSessionStore = () =>
         };
       });
     },
-  }));
+    });
+  });
 
 export const useSessionStore = createSessionStore();
