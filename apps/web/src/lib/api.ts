@@ -42,7 +42,7 @@ export type BootstrapPayload = {
   };
 };
 
-export type ServerRequestDecision = "accept" | "decline";
+export type ServerRequestDecision = "accept" | "decline" | "acceptForSession" | "cancel";
 export type ApprovalPolicy = "untrusted" | "on-failure" | "on-request" | "never";
 export type SandboxMode = "read-only" | "workspace-write" | "danger-full-access";
 
@@ -193,19 +193,55 @@ export async function respondToServerRequest(
   threadId: string,
   requestId: PendingServerRequest["requestId"],
   decision: ServerRequestDecision,
+  input?: string,
 ): Promise<void> {
+  const body: { decision: ServerRequestDecision; input?: string } = { decision };
+  if (input !== undefined) {
+    body.input = input;
+  }
+  
   const response = await fetch(
     `${API_BASE}/threads/${encodeURIComponent(threadId)}/server-requests/${encodeURIComponent(requestId)}/respond`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision }),
+      body: JSON.stringify(body),
     },
   );
 
   if (!response.ok) {
     throw new Error(await response.text());
   }
+}
+
+export async function cancelTurn(threadId: string, reason?: string): Promise<void> {
+  const response = await fetch(
+    `${API_BASE}/threads/${encodeURIComponent(threadId)}/cancel`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: reason ?? null }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+}
+
+export function generateRequestGroupId(request: PendingServerRequest): string {
+  if (request.kind === "commandApproval") {
+    return `cmd:${request.command}:${request.cwd}`;
+  }
+  if (request.kind === "fileChangeApproval") {
+    return `file:${request.changesSummary.map((c) => c.path).sort().join("|")}`;
+  }
+  if (request.kind === "permissionsApproval") {
+    return `perm:${JSON.stringify(request.permissions)}`;
+  }
+  if (request.kind === "mcpElicitation") {
+    return `mcp:${request.serverName}:${request.elicitationId ?? request.message}`;
+  }
+  return request.requestId;
 }
 
 export async function fetchSkills(params?: {

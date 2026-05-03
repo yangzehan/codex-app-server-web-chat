@@ -242,10 +242,15 @@ function ProjectGroup({
   onRename,
   onRemove,
 }: ProjectGroupProps) {
+  function handleToggle() {
+    onSelectProject();
+    onToggle();
+  }
+
   return (
     <section className={`project-group ${isActive ? "project-group--active" : ""}`}>
       <div className="project-group__header">
-        <button className="project-group__toggle" type="button" onClick={onToggle} aria-label={name}>
+        <button className="project-group__toggle" type="button" onClick={handleToggle} aria-label={name}>
           {isOpen ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
           <Folder size={15} aria-hidden="true" />
           <span>{name}</span>

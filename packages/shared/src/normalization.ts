@@ -242,6 +242,35 @@ function upsertActivityCard(cards: ActivityCardModel[], card: ActivityCardModel)
   return nextCards;
 }
 
+function pendingRequestSummary(request: PendingServerRequest): string {
+  switch (request.kind) {
+    case "commandApproval":
+      return request.command || request.reason || "Command approval";
+    case "fileChangeApproval":
+      return request.changesSummary.map((change) => change.path).filter(Boolean).join(", ") || request.reason || "File change approval";
+    case "permissionsApproval":
+      return request.reason || "Permissions approval";
+    case "mcpElicitation":
+      return request.message || request.serverName;
+  }
+}
+
+function removePendingRequest(thread: ThreadViewModel, requestId: string): ThreadViewModel {
+  const pendingRequests = thread.runtime.pendingRequests.filter((request) => request.requestId !== requestId);
+  return {
+    ...thread,
+    runtime: {
+      ...thread.runtime,
+      turnState: pendingRequests.length > 0 ? "waitingApproval" : "running",
+      pendingRequests,
+    },
+    timeline: thread.timeline.map((turn) => ({
+      ...turn,
+      pendingRequestIds: turn.pendingRequestIds.filter((pendingRequestId) => pendingRequestId !== requestId),
+    })),
+  };
+}
+
 /**
  * Filter thinking/reasoning content from assistantText when reasoning cards exist.
  * The app-server sends reasoning content via both agentMessage/delta (which enters assistantText)
@@ -412,20 +441,37 @@ export function applyLiveUiEvent(thread: ThreadViewModel, event: UiEvent): Threa
         ),
       };
     case "server_request_resolved": {
-      const pendingRequests = currentThread.runtime.pendingRequests.filter(
-        (request) => request.requestId !== event.requestId,
-      );
+      return removePendingRequest(currentThread, event.requestId);
+    }
+    case "approval_decision_recorded": {
+      const nextThread = removePendingRequest(currentThread, event.request.requestId);
+      const card: ActivityCardModel = {
+        id: `approval:${event.request.requestId}`,
+        kind: "approvalDecision",
+        decision: event.decision,
+        requestKind: event.request.kind,
+        summary: pendingRequestSummary(event.request),
+        input: event.input?.trim() || null,
+        resolvedAt: event.resolvedAt,
+      };
+      const targetTurnId = event.request.turnId;
+      const targetIndex = targetTurnId
+        ? nextThread.timeline.findIndex((turn) => turn.turnId === targetTurnId)
+        : -1;
+      const fallbackIndex = nextThread.timeline.length - 1;
+      const cardTurnIndex = targetIndex === -1 ? fallbackIndex : targetIndex;
+
+      if (cardTurnIndex === -1) {
+        return nextThread;
+      }
+
       return {
-        ...currentThread,
-        runtime: {
-          ...currentThread.runtime,
-          turnState: pendingRequests.length > 0 ? "waitingApproval" : "running",
-          pendingRequests,
-        },
-        timeline: currentThread.timeline.map((turn) => ({
-          ...turn,
-          pendingRequestIds: turn.pendingRequestIds.filter((requestId) => requestId !== event.requestId),
-        })),
+        ...nextThread,
+        timeline: nextThread.timeline.map((turn, index) =>
+          index === cardTurnIndex
+            ? { ...turn, activityCards: upsertActivityCard(turn.activityCards, card) }
+            : turn,
+        ),
       };
     }
     case "activity_card_completed":

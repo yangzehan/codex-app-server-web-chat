@@ -42,9 +42,18 @@ export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapt
       throw notFound("Project not found");
     }
 
+    // If projectId is provided, use stored thread summaries
+    if (project) {
+      const summaries = projectStore!.getThreadSummariesForProject(project.id);
+      if (summaries.length === 0) {
+        return { data: [], nextCursor: null, backwardsCursor: null };
+      }
+      return { data: summaries, nextCursor: null, backwardsCursor: null };
+    }
+
     return adapter.listThreads({
       archived,
-      cwd: project?.path ?? null,
+      cwd: null,
       searchTerm: request.query.searchTerm?.trim() || null,
     });
   });
@@ -57,12 +66,20 @@ export function registerThreadRoutes(app: FastifyInstance, adapter: ThreadsAdapt
 
     const quickChatTitle = request.body?.quickChatTitle?.trim();
     const cwd = project?.path ?? (quickChatTitle ? createQuickChatCwd(quickChatTitle) : null);
-    return adapter.startThread({
+    const result = await adapter.startThread({
       cwd,
       model: request.body?.model ?? null,
       approvalPolicy: request.body?.approvalPolicy ?? null,
       sandbox: request.body?.sandbox ?? null,
-    });
+    }) as { thread?: { id: string; cwd?: string; preview?: string; createdAt?: number; updatedAt?: number; [key: string]: unknown } };
+
+    // Store project-thread mapping and summary if created with projectId
+    if (project && result?.thread?.id) {
+      projectStore!.addThreadToProject(project.id, result.thread.id);
+      projectStore!.saveThreadSummary(project.id, result.thread.id, result.thread);
+    }
+
+    return result;
   });
 
   app.get<{ Params: { threadId: string } }>("/api/threads/:threadId", async (request) => {

@@ -1,4 +1,5 @@
 import type { CommandExecutionStatus, DynamicToolCallStatus, FileUpdateChange, McpToolCallStatus, PatchApplyStatus, TurnStatus, CollabAgentTool, CollabAgentToolCallStatus } from "./protocol";
+import type { CommandAction } from "../../../exp/codex-app-server-scheam/v2/CommandAction";
 import type { McpServerStatus } from "./mcp";
 
 export type ActivityCardModel =
@@ -45,6 +46,15 @@ export type ActivityCardModel =
       id: string;
       kind: "mcpList";
       mcps: McpServerStatus[];
+    }
+  | {
+      id: string;
+      kind: "approvalDecision";
+      decision: "accept" | "acceptForSession" | "decline" | "cancel";
+      requestKind: PendingServerRequest["kind"];
+      summary: string;
+      input: string | null;
+      resolvedAt: number;
     }
   | {
       id: string;
@@ -135,6 +145,8 @@ export type PendingServerRequest =
       command: string;
       cwd: string;
       reason: string | null;
+      commandActions: CommandAction[] | null;
+      proposedExecpolicyAmendment: string[] | null;
       availableDecisions: string[] | null;
     }
   | {

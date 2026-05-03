@@ -535,7 +535,170 @@ textarea {
   color: #000000;
 }
 
-.approval-sheet__button:disabled {
+
+/* 审批选项卡片样式 */
+.approval-sheet__options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.approval-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  transition: all 150ms ease;
+  text-align: left;
+}
+
+.approval-option:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px);
+}
+
+.approval-option:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.approval-option:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.approval-option--primary {
+  background: linear-gradient(135deg, rgba(153, 206, 255, 0.15) 0%, rgba(153, 206, 255, 0.08) 100%);
+  border-color: rgba(153, 206, 255, 0.3);
+}
+
+.approval-option--primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(153, 206, 255, 0.25) 0%, rgba(153, 206, 255, 0.15) 100%);
+}
+
+.approval-option--primary .approval-option__icon {
+  color: #99ceff;
+}
+
+.approval-option--session {
+  background: linear-gradient(135deg, rgba(144, 238, 144, 0.12) 0%, rgba(144, 238, 144, 0.06) 100%);
+  border-color: rgba(144, 238, 144, 0.25);
+}
+
+.approval-option--session:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(144, 238, 144, 0.2) 0%, rgba(144, 238, 144, 0.1) 100%);
+}
+
+.approval-option--session .approval-option__icon {
+  color: #90ee90;
+}
+
+.approval-option--danger {
+  background: linear-gradient(135deg, rgba(255, 100, 100, 0.12) 0%, rgba(255, 100, 100, 0.06) 100%);
+  border-color: rgba(255, 100, 100, 0.25);
+}
+
+.approval-option--danger:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(255, 100, 100, 0.2) 0%, rgba(255, 100, 100, 0.1) 100%);
+}
+
+.approval-option--danger .approval-option__icon {
+  color: #ff6464;
+}
+
+.approval-option--secondary {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.approval-option--secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.approval-option--secondary .approval-option__icon {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.approval-option__icon {
+  font-size: 20px;
+  line-height: 1;
+  min-width: 24px;
+  text-align: center;
+}
+
+.approval-option__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.approval-option__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.approval-option__desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.approval-sheet__footer {
+  padding: 12px 18px 18px;
+  text-align: center;
+}
+
+.approval-sheet__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.approval-sheet__decline-input {
+  padding: 16px 18px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.approval-sheet__input-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.approval-sheet__input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 14px;
+  resize: vertical;
+}
+
+.approval-sheet__input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.approval-sheet__input-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* 响应式调整 */
+@media (max-width: 600px) {
+  .approval-sheet__options {
+    grid-template-columns: 1fr;
+  }
+}.approval-sheet__button:disabled {
   opacity: 0.42;
   cursor: not-allowed;
 }

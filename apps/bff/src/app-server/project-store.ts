@@ -12,6 +12,13 @@ export type ProjectRecord = {
   updatedAt: number;
 };
 
+export type ProjectThreadRecord = {
+  id: string;
+  projectId: string;
+  threadId: string;
+  createdAt: number;
+};
+
 export type CreateProjectInput = {
   path: string;
   name?: string | null;
@@ -73,6 +80,23 @@ export class SqliteProjectStore {
         updated_at INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_projects_updated_at ON projects(updated_at);
+      CREATE TABLE IF NOT EXISTS project_threads (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        thread_id TEXT NOT NULL UNIQUE,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_project_threads_project_id ON project_threads(project_id);
+      CREATE INDEX IF NOT EXISTS idx_project_threads_thread_id ON project_threads(thread_id);
+      CREATE TABLE IF NOT EXISTS project_thread_summaries (
+        thread_id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        summary_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_project_thread_summaries_project_id ON project_thread_summaries(project_id);
     `);
   }
 
@@ -165,6 +189,56 @@ export class SqliteProjectStore {
     if (result.changes === 0) {
       throw new Error("Project not found");
     }
+  }
+
+  addThreadToProject(projectId: string, threadId: string): ProjectThreadRecord {
+    const now = Date.now();
+    const record: ProjectThreadRecord = {
+      id: crypto.randomUUID(),
+      projectId,
+      threadId,
+      createdAt: now,
+    };
+    this.writeWithRecovery(() => {
+      this.db
+        .prepare("INSERT OR REPLACE INTO project_threads (id, project_id, thread_id, created_at) VALUES (?, ?, ?, ?)")
+        .run(record.id, record.projectId, record.threadId, record.createdAt);
+    });
+    return record;
+  }
+
+  getProjectIdForThread(threadId: string): string | null {
+    const row = this.db
+      .prepare("SELECT project_id FROM project_threads WHERE thread_id = ?")
+      .get(threadId) as { project_id: string } | undefined;
+    return row?.project_id ?? null;
+  }
+
+  getThreadIdsForProject(projectId: string): string[] {
+    const rows = this.db
+      .prepare("SELECT thread_id FROM project_threads WHERE project_id = ? ORDER BY created_at DESC")
+      .all(projectId) as Array<{ thread_id: string }>;
+    return rows.map((r) => r.thread_id);
+  }
+
+  removeThreadFromProject(threadId: string): void {
+    this.writeWithRecovery(() => this.db.prepare("DELETE FROM project_threads WHERE thread_id = ?").run(threadId));
+  }
+
+  saveThreadSummary(projectId: string, threadId: string, summary: unknown): void {
+    const now = Date.now();
+    this.writeWithRecovery(() => {
+      this.db
+        .prepare("INSERT OR REPLACE INTO project_thread_summaries (thread_id, project_id, summary_json, updated_at) VALUES (?, ?, ?, ?)")
+        .run(threadId, projectId, JSON.stringify(summary), now);
+    });
+  }
+
+  getThreadSummariesForProject(projectId: string): Array<{ id: string } & Record<string, unknown>> {
+    const rows = this.db
+      .prepare("SELECT summary_json FROM project_thread_summaries WHERE project_id = ? ORDER BY updated_at DESC")
+      .all(projectId) as Array<{ summary_json: string }>;
+    return rows.map((r) => JSON.parse(r.summary_json));
   }
 
   close(): void {

@@ -52,6 +52,36 @@ function mergeThreadLists(quickThreads: ThreadSummary[], projectThreads: Record<
   return [...quickThreads, ...Object.values(projectThreads).flat()].sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+function isThreadInProject(thread: ThreadSummary, project: Project): boolean {
+  if (!thread.cwd) {
+    return false;
+  }
+  return thread.cwd === project.path || thread.cwd.startsWith(`${project.path}/`);
+}
+
+function groupThreadsByProject(
+  allThreads: ThreadSummary[],
+  projects: Project[],
+  explicitProjectThreads: Record<string, ThreadSummary[]>,
+): { quickThreads: ThreadSummary[]; projectThreads: Record<string, ThreadSummary[]> } {
+  const assignedThreadIds = new Set<string>();
+  const projectThreads: Record<string, ThreadSummary[]> = {};
+
+  for (const project of projects) {
+    const byId = new Map<string, ThreadSummary>();
+    for (const thread of [...(explicitProjectThreads[project.id] ?? []), ...allThreads.filter((entry) => isThreadInProject(entry, project))]) {
+      byId.set(thread.threadId, thread);
+      assignedThreadIds.add(thread.threadId);
+    }
+    projectThreads[project.id] = Array.from(byId.values()).sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  return {
+    quickThreads: allThreads.filter((thread) => !assignedThreadIds.has(thread.threadId)),
+    projectThreads,
+  };
+}
+
 function titleFromInput(inputText: string): string {
   const normalized = inputText.trim().replace(/\s+/g, " ");
   if (normalized.length <= 80) {
@@ -197,9 +227,9 @@ export default function App() {
         );
         if (cancelled) return;
 
-        const projectPaths = new Set(loadedProjects.map((project) => project.path));
-        const nextQuickThreads = allThreads.filter((thread) => !thread.cwd || !projectPaths.has(thread.cwd));
-        const nextProjectThreads = Object.fromEntries(projectThreadPairs);
+        const groupedThreads = groupThreadsByProject(allThreads, loadedProjects, Object.fromEntries(projectThreadPairs));
+        const nextQuickThreads = groupedThreads.quickThreads;
+        const nextProjectThreads = groupedThreads.projectThreads;
         setProjects(loadedProjects);
         setQuickThreads(nextQuickThreads);
         setProjectThreads(nextProjectThreads);
@@ -459,13 +489,27 @@ export default function App() {
     await submitInput(activeThread.retryableInput);
   }
 
-  async function handleRespondToRequest(decision: "accept" | "decline") {
+  async function handleRespondToRequest(decision: "accept" | "decline" | "acceptForSession" | "cancel", input?: string) {
     if (!activeThreadId || !activePendingRequest) return;
-    setRespondingRequestId(activePendingRequest.requestId);
+    const request = activePendingRequest;
+    setRespondingRequestId(request.requestId);
     try {
-      await respondToServerRequest(activeThreadId, activePendingRequest.requestId, decision);
+      await respondToServerRequest(activeThreadId, request.requestId, decision, input);
+      startTransition(() => {
+        applyEvent({
+          type: "approval_decision_recorded",
+          threadId: activeThreadId,
+          request,
+          decision,
+          input: input ?? null,
+          resolvedAt: Date.now(),
+        });
+      });
     } catch (error) {
       setLastError(error instanceof Error ? error.message : "Failed to respond to approval request");
+      startTransition(() => {
+        applyEvent({ type: "server_request_resolved", threadId: activeThreadId, requestId: request.requestId });
+      });
     } finally {
       setRespondingRequestId(null);
     }

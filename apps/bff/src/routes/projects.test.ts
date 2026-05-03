@@ -82,7 +82,6 @@ describe("project routes", () => {
       url: `/api/projects/${project.id}`,
       payload: { name: "Renamed" },
     });
-    const removed = await server.inject({ method: "DELETE", url: `/api/projects/${project.id}` });
 
     expect(created.statusCode).toBe(200);
     expect(project).toMatchObject({ name: "demo", path: workspaceDir });
@@ -90,9 +89,21 @@ describe("project routes", () => {
     expect(threads.statusCode).toBe(200);
     expect(newThread.statusCode).toBe(200);
     expect(renamed.json()).toMatchObject({ id: project.id, name: "Renamed" });
+    expect(adapter.listThreads).not.toHaveBeenCalled();
+    expect(adapter.startThread).toHaveBeenCalledWith({
+      cwd: workspaceDir,
+      model: null,
+      approvalPolicy: null,
+      sandbox: null,
+    });
+    // Verify thread summary was stored for project (check before deleting project)
+    const storedThreads = projectStore.getThreadSummariesForProject(project.id);
+    expect(storedThreads).toHaveLength(1);
+    expect(storedThreads[0].id).toBe("thr_new");
+
+    // Delete the project
+    const removed = await server.inject({ method: "DELETE", url: `/api/projects/${project.id}` });
     expect(removed.statusCode).toBe(200);
     expect(fs.existsSync(workspaceDir)).toBe(true);
-    expect(adapter.listThreads).toHaveBeenCalledWith({ archived: undefined, cwd: workspaceDir, searchTerm: "scoped" });
-    expect(adapter.startThread).toHaveBeenCalledWith({ cwd: workspaceDir });
   });
 });

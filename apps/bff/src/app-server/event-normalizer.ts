@@ -128,6 +128,26 @@ export class CodexEventNormalizer {
             requestId: params.requestId,
           },
         ];
+      case "item/commandExecution/requestApproval":
+        return [
+          {
+            type: "server_request_pending",
+            threadId: params.threadId,
+            request: {
+              requestId: params.id?.toString() ?? "",
+              threadId: params.threadId,
+              turnId: params.turnId ?? null,
+              kind: "commandApproval",
+              itemId: params.itemId,
+              command: params.command ?? "",
+              cwd: params.cwd ?? "",
+              reason: params.reason ?? null,
+              commandActions: params.commandActions ?? null,
+              proposedExecpolicyAmendment: params.proposedExecpolicyAmendment ?? null,
+              availableDecisions: params.availableDecisions ?? null,
+            },
+          },
+        ];
       case "skills/changed":
         return [
           {

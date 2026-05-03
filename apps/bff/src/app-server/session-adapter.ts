@@ -46,6 +46,11 @@ type ThreadRuntimeOverrides = {
   sandboxPolicy?: { type: "dangerFullAccess" } | null;
 };
 
+type ServerRequestResponseBody = Record<string, unknown> & {
+  decision?: unknown;
+  input?: unknown;
+};
+
 const DEFAULT_CLIENT_INFO = {
   name: "codex-app-server-webchat",
   version: "0.0.0",
@@ -60,6 +65,65 @@ const DEFAULT_CAPABILITIES = {
   approvalsMode: "auto-decline" as const,
   streamProtocol: "sse" as const,
 };
+
+function normalizeDecision(value: unknown): "accept" | "acceptForSession" | "decline" | "cancel" {
+  if (value === "accept" || value === "acceptForSession" || value === "decline" || value === "cancel") {
+    return value;
+  }
+  throw new Error("Invalid server request decision");
+}
+
+function buildApprovalResponse(response: unknown): { decision: "accept" | "acceptForSession" | "decline" | "cancel" } {
+  if (!response || typeof response !== "object") {
+    throw new Error("Invalid server request response");
+  }
+  return { decision: normalizeDecision((response as ServerRequestResponseBody).decision) };
+}
+
+function approvalFeedbackInput(response: unknown): string {
+  if (!response || typeof response !== "object") {
+    return "";
+  }
+  const input = (response as ServerRequestResponseBody).input;
+  return typeof input === "string" ? input.trim() : "";
+}
+
+function buildPendingUiRequest(requestId: string, threadId: string, method: string, params: Record<string, unknown>) {
+  const turnId = typeof params.turnId === "string" ? params.turnId : null;
+  const itemId = typeof params.itemId === "string" ? params.itemId : "";
+  const reason = typeof params.reason === "string" ? params.reason : null;
+
+  if (method === "item/commandExecution/requestApproval") {
+    return {
+      requestId,
+      threadId,
+      turnId,
+      kind: "commandApproval" as const,
+      itemId,
+      command: typeof params.command === "string" ? params.command : "",
+      cwd: typeof params.cwd === "string" ? params.cwd : "",
+      reason,
+      commandActions: Array.isArray(params.commandActions) ? params.commandActions : null,
+      proposedExecpolicyAmendment: Array.isArray(params.proposedExecpolicyAmendment) ? params.proposedExecpolicyAmendment : null,
+      availableDecisions: Array.isArray(params.availableDecisions) ? params.availableDecisions : null,
+    };
+  }
+
+  if (method === "item/fileChange/requestApproval") {
+    const grantRoot = typeof params.grantRoot === "string" ? params.grantRoot : null;
+    return {
+      requestId,
+      threadId,
+      turnId,
+      kind: "fileChangeApproval" as const,
+      itemId,
+      reason,
+      changesSummary: grantRoot ? [{ path: grantRoot, kind: "grantRoot" }] : [],
+    };
+  }
+
+  return null;
+}
 
 export class CodexSessionAdapter {
   private readonly activeThreads = new Set<string>();
@@ -278,25 +342,37 @@ export class CodexSessionAdapter {
       throw new Error(`Pending request not found: ${requestId}`);
     }
 
-    // Send the response back to the JSON-RPC client
-    this.client.respond(requestId, response);
+    const approvalResponse = buildApprovalResponse(response);
+    const feedbackInput = approvalFeedbackInput(response);
 
-    // Remove from registry
+    this.client.respond(request.rpcId, approvalResponse);
+
     this.pendingRequestRegistry?.remove(requestId);
 
-    // Emit UI event for resolution
     this.onUiEvent?.({
       type: "server_request_resolved",
       threadId,
       requestId,
     });
+
+    if (approvalResponse.decision === "decline" && feedbackInput) {
+      const turnId = typeof request.params.turnId === "string" ? request.params.turnId : null;
+      if (!turnId) {
+        throw new Error("Cannot send approval feedback without an active turn id");
+      }
+      await this.client.request("turn/steer", {
+        threadId,
+        expectedTurnId: turnId,
+        input: [{ type: "text", text: feedbackInput }],
+      });
+    }
   }
 
   async authenticateMcpServer(serverName: string, bearerToken: string): Promise<{ success: boolean; error?: string }> {
     const request = this.pendingRequestRegistry?.findMcpElicitationByServer(serverName);
     if (request) {
       // There's a pending request - respond with the token (this validates it)
-      this.client.respond(request.requestId, {
+      this.client.respond(request.rpcId, {
         action: "accept",
         content: { bearerToken },
         _meta: null,
@@ -336,26 +412,54 @@ export class CodexSessionAdapter {
     const threadId = typeof request.params?.threadId === "string" ? request.params.threadId : "unknown";
 
     switch (request.method) {
-      case "item/commandExecution/requestApproval":
+      case "item/commandExecution/requestApproval": {
+        // If registry provided, store as pending request; otherwise auto-decline
+        if (this.pendingRequestRegistry) {
+          const requestId = String(request.id);
+          const params = request.params ?? {};
+          const pendingRequest = buildPendingUiRequest(requestId, threadId, request.method, params);
+          this.pendingRequestRegistry.add({
+            requestId,
+            rpcId: request.id,
+            threadId,
+            method: request.method,
+            params,
+            createdAt: Date.now(),
+          });
+          if (pendingRequest) {
+            this.onUiEvent?.({
+              type: "server_request_pending",
+              threadId,
+              request: pendingRequest,
+            });
+          }
+          return;
+        }
+        // Fall through to auto-decline when no registry
+        this.client.respond(request.id, { decision: "decline" });
+        break;
+      }
       case "item/fileChange/requestApproval":
         // If registry provided, store as pending request; otherwise auto-decline
         if (this.pendingRequestRegistry) {
           const requestId = String(request.id);
+          const params = request.params ?? {};
+          const pendingRequest = buildPendingUiRequest(requestId, threadId, request.method, params);
           this.pendingRequestRegistry.add({
             requestId,
+            rpcId: request.id,
             threadId,
             method: request.method,
-            params: request.params ?? {},
+            params,
             createdAt: Date.now(),
           });
-          // Emit pending event to UI
-          this.onUiEvent?.({
-            type: "server_request_pending",
-            threadId,
-            requestId,
-            method: request.method,
-            params: request.params ?? {},
-          });
+          if (pendingRequest) {
+            this.onUiEvent?.({
+              type: "server_request_pending",
+              threadId,
+              request: pendingRequest,
+            });
+          }
           return;
         }
         // Fall through to auto-decline when no registry
@@ -381,6 +485,7 @@ export class CodexSessionAdapter {
           const requestId = String(request.id);
           this.pendingRequestRegistry.add({
             requestId,
+            rpcId: request.id,
             threadId,
             method: request.method,
             params: request.params ?? {},

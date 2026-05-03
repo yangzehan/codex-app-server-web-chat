@@ -49,7 +49,7 @@ class FakeJsonRpcClient {
     this.serverRequestListener = listener;
   }
 
-  respond(id: string, result: unknown): void {
+  respond(id: string | number, result: unknown): void {
     this.responses.push({ id, result });
   }
 
@@ -368,7 +368,7 @@ describe("CodexSessionAdapter", () => {
   });
 
   it("publishes command execution approval as pending request instead of auto-declining", async () => {
-    const uiEvents: Array<{ type: string; threadId: string; requestId: string; method: string; params: Record<string, unknown> }> = [];
+    const uiEvents: Array<{ type: string; threadId: string; [key: string]: unknown }> = [];
     const client = new FakeJsonRpcClient();
     const registry = new PendingRequestRegistry();
     const adapter = new CodexSessionAdapter(client, {
@@ -398,20 +398,25 @@ describe("CodexSessionAdapter", () => {
       {
         type: "server_request_pending",
         threadId: "thr_1",
-        requestId: "req_2",
-        method: "item/commandExecution/requestApproval",
-        params: {
+        request: {
+          requestId: "req_2",
           threadId: "thr_1",
           turnId: "turn_1",
+          kind: "commandApproval",
           itemId: "item_2",
           command: "npm install",
+          cwd: "",
+          reason: null,
+          commandActions: null,
+          proposedExecpolicyAmendment: null,
+          availableDecisions: null,
         },
       },
     ]);
   });
 
   it("publishes file change approval as pending request instead of auto-declining", async () => {
-    const uiEvents: Array<{ type: string; threadId: string; requestId: string; method: string; params: Record<string, unknown> }> = [];
+    const uiEvents: Array<{ type: string; threadId: string; [key: string]: unknown }> = [];
     const client = new FakeJsonRpcClient();
     const registry = new PendingRequestRegistry();
     const adapter = new CodexSessionAdapter(client, {
@@ -430,8 +435,8 @@ describe("CodexSessionAdapter", () => {
         threadId: "thr_1",
         turnId: "turn_1",
         itemId: "item_3",
-        path: "/workspace/src/index.ts",
-        action: "write",
+        reason: "write files",
+        grantRoot: "/workspace",
       },
     });
 
@@ -442,14 +447,70 @@ describe("CodexSessionAdapter", () => {
       {
         type: "server_request_pending",
         threadId: "thr_1",
-        requestId: "req_3",
-        method: "item/fileChange/requestApproval",
-        params: {
+        request: {
+          requestId: "req_3",
           threadId: "thr_1",
           turnId: "turn_1",
+          kind: "fileChangeApproval",
           itemId: "item_3",
-          path: "/workspace/src/index.ts",
-          action: "write",
+          reason: "write files",
+          changesSummary: [{ path: "/workspace", kind: "grantRoot" }],
+        },
+      },
+    ]);
+  });
+
+  it("responds to approval requests with the original JSON-RPC id", async () => {
+    const client = new FakeJsonRpcClient();
+    const registry = new PendingRequestRegistry();
+    const adapter = new CodexSessionAdapter(client, { pendingRequestRegistry: registry });
+
+    client.emitServerRequest({
+      id: 42 as any,
+      method: "item/commandExecution/requestApproval",
+      params: {
+        threadId: "thr_1",
+        turnId: "turn_1",
+        itemId: "item_2",
+        command: "npm test",
+      },
+    });
+
+    await adapter.respondToServerRequest("thr_1", "42", { decision: "accept" });
+
+    expect(client.responses).toEqual([{ id: 42, result: { decision: "accept" } }]);
+  });
+
+  it("declines and steers the active turn when approval feedback is supplied", async () => {
+    const client = new FakeJsonRpcClient();
+    client.onRequest("turn/steer", () => ({ turnId: "turn_1" }));
+    const registry = new PendingRequestRegistry();
+    const adapter = new CodexSessionAdapter(client, { pendingRequestRegistry: registry });
+
+    client.emitServerRequest({
+      id: "req_4",
+      method: "item/commandExecution/requestApproval",
+      params: {
+        threadId: "thr_1",
+        turnId: "turn_1",
+        itemId: "item_4",
+        command: "rm -rf dist",
+      },
+    });
+
+    await adapter.respondToServerRequest("thr_1", "req_4", {
+      decision: "decline",
+      input: "Do not delete dist; inspect it first.",
+    });
+
+    expect(client.responses).toEqual([{ id: "req_4", result: { decision: "decline" } }]);
+    expect(client.requestCalls).toEqual([
+      {
+        method: "turn/steer",
+        params: {
+          threadId: "thr_1",
+          expectedTurnId: "turn_1",
+          input: [{ type: "text", text: "Do not delete dist; inspect it first." }],
         },
       },
     ]);

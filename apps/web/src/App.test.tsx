@@ -162,19 +162,92 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: "设置" })).toBeInTheDocument();
   });
 
-  it("renders projects with nested threads", async () => {
+  it("renders project-owned threads under the project after bootstrap", async () => {
     apiMocks.fetchProjects.mockResolvedValue([{ id: "proj_1", name: "Workspace", path: "/workspace", createdAt: 1, updatedAt: 1 }]);
     apiMocks.fetchThreads.mockImplementation((options?: { projectId?: string }) => {
       if (options?.projectId === "proj_1") {
-        return Promise.resolve([{ threadId: "thr_1", title: "Project thread", preview: "inside", updatedAt: 2, cwd: "/workspace" }]);
+        return Promise.resolve([]);
       }
-      return Promise.resolve([]);
+      return Promise.resolve([
+        { threadId: "thr_1", title: "Project thread", preview: "inside", updatedAt: 2, cwd: "/workspace/subdir" },
+        { threadId: "thr_2", title: "Quick thread", preview: "outside", updatedAt: 1, cwd: "/tmp/codex" },
+      ]);
     });
 
     renderApp();
 
     expect(await screen.findByText("Workspace")).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Project thread inside" })).toBeInTheDocument();
+    const projectThread = await screen.findByRole("button", { name: "Project thread inside" });
+    expect(projectThread.closest(".project-group")?.textContent).toContain("Workspace");
+    expect(projectThread.closest(".project-group")?.textContent).not.toContain("快速对话");
+    expect(await screen.findByRole("button", { name: "Quick thread outside" })).toBeInTheDocument();
+  });
+
+  it("creates a new thread scoped to the project from the project add button", async () => {
+    apiMocks.fetchProjects.mockResolvedValue([{ id: "proj_1", name: "Workspace", path: "/workspace", createdAt: 1, updatedAt: 1 }]);
+    apiMocks.fetchThreads.mockImplementation((options?: { projectId?: string }) => {
+      if (options?.projectId === "proj_1") {
+        return Promise.resolve([]);
+      }
+      return Promise.resolve([]);
+    });
+    apiMocks.createThread.mockResolvedValue({
+      threadId: "thr_project",
+      title: null,
+      preview: "",
+      updatedAt: 2,
+      cwd: "/workspace",
+    });
+
+    renderApp();
+
+    fireEvent.click(await screen.findByRole("button", { name: "新建 Workspace 对话" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createThread).toHaveBeenCalledWith({
+        projectId: "proj_1",
+        model: "gpt-5.4",
+        approvalPolicy: "on-failure",
+        sandbox: null,
+      });
+    });
+    expect(await screen.findByText("未命名")).toBeInTheDocument();
+  });
+
+  it("starts the first composer message in the selected project", async () => {
+    apiMocks.fetchProjects.mockResolvedValue([{ id: "proj_1", name: "Workspace", path: "/workspace", createdAt: 1, updatedAt: 1 }]);
+    apiMocks.fetchThreads.mockResolvedValue([]);
+    apiMocks.createThread.mockResolvedValue({
+      threadId: "thr_project",
+      title: null,
+      preview: "",
+      updatedAt: 2,
+      cwd: "/workspace",
+    });
+    apiMocks.startTurn.mockResolvedValue({ turnId: "turn_project", userText: "project prompt" });
+
+    renderApp();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Workspace" }));
+    fireEvent.change(await screen.findByLabelText("Message input"), {
+      target: { value: "project prompt" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "发送" }));
+
+    await waitFor(() => {
+      expect(apiMocks.createThread).toHaveBeenCalledWith({
+        projectId: "proj_1",
+        quickChatTitle: null,
+        model: "gpt-5.4",
+        approvalPolicy: "on-failure",
+        sandbox: null,
+      });
+      expect(apiMocks.startTurn).toHaveBeenCalledWith("thr_project", "project prompt", {
+        model: "gpt-5.4",
+        approvalPolicy: "on-failure",
+        sandbox: null,
+      });
+    });
   });
 
   it("opens search overlay, filters by title, and enters the selected thread", async () => {
@@ -434,5 +507,67 @@ describe("App", () => {
     await waitFor(() => {
       expect(apiMocks.respondToServerRequest).toHaveBeenCalledWith("thr_1", "req_1", "accept");
     });
+  });
+
+  it("relays decline feedback from the approval sheet", async () => {
+    apiMocks.fetchThreads.mockResolvedValue([
+      { threadId: "thr_1", title: "First", preview: "hello", updatedAt: 1 },
+    ]);
+    apiMocks.fetchThread.mockResolvedValue({
+      threadId: "thr_1",
+      timeline: [
+        {
+          turnId: "turn_waiting",
+          status: "inProgress",
+          userText: "run tests",
+          assistantText: "",
+          activityCards: [],
+          pendingRequestIds: ["req_1"],
+          lastError: null,
+        },
+      ],
+      runtime: {
+        connection: "connected",
+        turnState: "waitingApproval",
+        pendingRequests: [
+          {
+            requestId: "req_1",
+            threadId: "thr_1",
+            turnId: "turn_waiting",
+            kind: "commandApproval",
+            itemId: "cmd_1",
+            command: "npm test",
+            cwd: "/workspace",
+            reason: "Needs approval",
+            availableDecisions: ["accept", "decline"],
+          },
+        ],
+        lastError: null,
+        lastEventAt: null,
+      },
+      draftInput: null,
+      retryableInput: "run tests",
+    });
+
+    renderApp();
+    fireEvent.click(await screen.findByRole("button", { name: "First hello" }));
+    fireEvent.click(await screen.findByText("拒绝并回复"));
+    fireEvent.change(screen.getByPlaceholderText("输入你的回复内容..."), {
+      target: { value: "Use npm run test:unit instead." },
+    });
+    fireEvent.click(screen.getByText("确认发送"));
+
+    await waitFor(() => {
+      expect(apiMocks.respondToServerRequest).toHaveBeenCalledWith(
+        "thr_1",
+        "req_1",
+        "decline",
+        "Use npm run test:unit instead.",
+      );
+    });
+
+    expect(await screen.findByText("Declined approval")).toBeInTheDocument();
+    expect(screen.getByText("Use npm run test:unit instead.")).toBeInTheDocument();
+    expect(screen.queryByText("等待批准")).not.toBeInTheDocument();
   });
 });

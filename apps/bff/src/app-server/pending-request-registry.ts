@@ -1,5 +1,6 @@
 export type PendingRequestEntry = {
   requestId: string;
+  rpcId: string | number;
   threadId: string;
   method: string;
   params: Record<string, unknown>;

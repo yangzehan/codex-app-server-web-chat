@@ -8,6 +8,7 @@ const activityKindLabels: Record<ActivityCardModel["kind"], string> = {
   error: "Errors",
   fallback: "Events",
   mcpList: "MCP Servers",
+  approvalDecision: "Approval",
   guardianReview: "Guardian review",
   windowsWarning: "Windows warning",
   mcpToolCall: "MCP tool",
@@ -43,7 +44,7 @@ export function getActivityEyebrow(status: TurnStatus) {
 }
 
 export function getActivityKindLabel(kind: ActivityCardModel["kind"]) {
-  return activityKindLabels[kind];
+  return activityKindLabels[kind] ?? "Events";
 }
 
 export function getThoughtSummary(activityCards: ActivityCardModel[]) {
@@ -57,7 +58,7 @@ export function getThoughtSummary(activityCards: ActivityCardModel[]) {
     return truncate(reasoningCard.content[0], 96);
   }
 
-  const labels = Array.from(new Set(activityCards.map((card) => activityKindLabels[card.kind])));
+  const labels = Array.from(new Set(activityCards.map((card) => getActivityKindLabel(card.kind))));
   if (labels.length === 0) {
     return "No process details yet";
   }

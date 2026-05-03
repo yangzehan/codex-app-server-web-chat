@@ -278,6 +278,76 @@ describe("applyLiveUiEvent", () => {
     expect(result.timeline[0].pendingRequestIds).toEqual([]);
   });
 
+  it("records declined approval feedback as an activity card and clears the pending request", () => {
+    const result = applyLiveUiEvent(
+      {
+        threadId: "thr_1",
+        timeline: [
+          {
+            turnId: "turn_1",
+            status: "inProgress",
+            userText: "run it",
+            assistantText: "",
+            activityCards: [],
+            pendingRequestIds: ["req_1"],
+          },
+        ],
+        runtime: {
+          connection: "connected",
+          turnState: "waitingApproval",
+          pendingRequests: [
+            {
+              requestId: "req_1",
+              threadId: "thr_1",
+              turnId: "turn_1",
+              kind: "commandApproval",
+              itemId: "cmd_1",
+              command: "npm test",
+              cwd: "/workspace",
+              reason: "Needs approval",
+              availableDecisions: ["accept", "decline"],
+            },
+          ],
+          lastError: null,
+          lastEventAt: null,
+        },
+      } as any,
+      {
+        type: "approval_decision_recorded",
+        threadId: "thr_1",
+        request: {
+          requestId: "req_1",
+          threadId: "thr_1",
+          turnId: "turn_1",
+          kind: "commandApproval",
+          itemId: "cmd_1",
+          command: "npm test",
+          cwd: "/workspace",
+          reason: "Needs approval",
+          availableDecisions: ["accept", "decline"],
+        },
+        decision: "decline",
+        input: "Use npm run test:unit instead.",
+        resolvedAt: 123,
+      } as any,
+    );
+
+    expect(result.runtime.pendingRequests).toEqual([]);
+    expect(result.runtime.turnState).toBe("running");
+    expect(result.timeline[0].pendingRequestIds).toEqual([]);
+    expect(result.timeline[0].activityCards).toEqual([
+      {
+        id: "approval:req_1",
+        kind: "approvalDecision",
+        decision: "decline",
+        requestKind: "commandApproval",
+        summary: "npm test",
+        input: "Use npm run test:unit instead.",
+        resolvedAt: 123,
+      },
+    ]);
+  });
+
   it("stores thread stream errors in runtime state", () => {
     const result = applyLiveUiEvent(
       {

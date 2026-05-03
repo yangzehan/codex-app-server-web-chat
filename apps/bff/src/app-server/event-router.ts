@@ -65,6 +65,7 @@ export class ThreadEventRouter {
   }
 
   publish(event: UiEvent): void {
+    console.log("[event-router] publish called:", JSON.stringify(event));
     // Publish to thread-specific subscribers (if event has threadId)
     if ("threadId" in event && event.threadId) {
       const listeners = this.subscribers.get(event.threadId);
